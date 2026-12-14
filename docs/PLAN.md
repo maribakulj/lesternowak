@@ -217,6 +217,12 @@ Sources patrimoniales ALTO/IIIF (Gallica, Heidelberg) ; MetPublications ; interf
 riche ; assertions historiographiques ; graphes/RDF. Chacun ouvert par un ADR qui justifie la
 valeur attendue avec des chiffres.
 
+**Différé : annotation de zones (Annotorious, compatible IIIF).** Ajouté au pilote existant (pas de
+Label Studio : serveur et dépendances lourds) dès qu'apparaît un besoin réel de tracer des zones :
+délimiter des figures (*Rococo*, *Mummy Portraits*), corriger le découpage d'une notice mal lue par
+l'OCR (Berthomieu, Villot 1849), relier un passage à un détail d'image. Le mode aveugle et le journal
+append-only du pilote sont conservés.
+
 ---
 
 ## 4. Points de contrôle humains (récapitulatif)
