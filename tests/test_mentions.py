@@ -133,8 +133,8 @@ def test_b2_weak_group_continuity_abstention():
     assert by[("3", "getty-13145")].relation == Relation.group
     assert by[("3", "getty-13145")].evidence[0].mechanism == "group_mention"
     assert by[("3", "getty-13144")].status == LinkStatus.unresolved
-    assert by[("4", "getty-13144")].relation == Relation.about
-    assert by[("4", "getty-13144")].evidence[0].mechanism == "weak_alias_mention"
+    assert by[("4", "getty-13144")].status == LinkStatus.unresolved  # alias faible seul
+    assert by[("4", "getty-13144")].evidence[0].mechanism == "mention_abstention"
     assert by[("5", "getty-13146")].relation == Relation.about
     assert by[("5", "getty-13144")].status == LinkStatus.unresolved
     assert all(lk.status != LinkStatus.validated for lk in out)

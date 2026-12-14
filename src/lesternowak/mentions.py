@@ -149,17 +149,10 @@ def _decide(
         relation, used = "unresolved", []
         if strong:
             relation, used = "about", strong
-        elif mode == "b2":
-            weak = [m for m in mine if m.kind == "weak"]
-            others = [
-                m
-                for m in mentions
-                if m.kind != "weak" and any(o != art and o in candidates for o in m.artwork_ids)
-            ]
-            if weak and not others:
-                relation, used = "about", weak
-            elif [m for m in mine if m.kind == "group"]:
-                relation, used = "group", [m for m in mine if m.kind == "group"]
+        elif mode == "b2" and [m for m in mine if m.kind == "group"]:
+            # Un alias faible seul (« Orpheus ») ne suffit jamais : il désigne souvent le
+            # personnage plutôt que l'objet. Il n'est qu'une preuve d'appoint d'un `about` fort.
+            relation, used = "group", [m for m in mine if m.kind == "group"]
         if relation == "about" and mode == "b2":
             used = used + [m for m in mine if m.kind == "weak" and m not in used]
         seen, ev = set(), []

@@ -3,7 +3,10 @@
 Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE.md`, ce fichier,
 `docs/PLAN_CORPUS.md` et `docs/PLAN.md`.
 
-## Où on en est (2026-11-17)
+## Où on en est (2026-12-14)
+
+- **Conteneur renouvelé le 2026-12-14** : `data/` perdu ; seule la tranche Terracottas est
+  régénérée. La file de 5 351 éléments est à reconstruire (≈ 640 requêtes Gallica + Met + IA).
 
 - **Lots C0–C7 du plan corpus faits**, en exécution autonome. Chiffres : `reports/corpus/2026-11-17.md`.
 - **File de vérification unique** : `data/review/queue-all.jsonl`, 5 351 éléments dont 803 présentés à
@@ -58,5 +61,14 @@ uv run lesternowak review-serve --queue data/review/queue-all.jsonl --events dat
 
 ## Historique
 
+- J2 (L2.1–L2.3, 2026-12-14) : lexique `config/aliases/terracottas.yaml`, `mentions.py`, commande
+  `link-mentions --mode b1|b2`. Règles seules ; spaCy non ajouté (matcher regex sur formes explicites,
+  équivalent du PhraseMatcher, sans dépendance lourde). Sur les 37+2 paragraphes de discussion de groupe
+  de Terracottas (113 couples candidats, ids identiques à B0) : B0 113 proposés ; B1 13 about,
+  100 unresolved ; B2 17 about + 33 group, 63 unresolved. Après relecture indépendante : un alias
+  faible seul (« Orpheus », souvent le personnage et non la statue) ne donne plus de lien ; la
+  continuité E3 ne part que d'un `about` par mention forte et ne se chaîne pas. **Ablation B0/B1/B2
+  non mesurée** : il faut le gold Terracottas (H1b), la relecture du lexique (H2a : « the poet »,
+  « seated figure » sont des alias génériques à risque) et H2b. Listes « cats. 2, 3 » non reconnues.
 - J1 (guide d'annotation, feuille, import, banc d'évaluation, accord) : fait ; B0 non mesuré.
 - Étape 2 : tranche verticale Terracottas.
