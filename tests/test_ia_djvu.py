@@ -34,6 +34,7 @@ def ref(n: str, dims: tuple[float, float], credit="Purchase, 1871", year=1871) -
         credit_line=credit,
         accession_year=year,
         collection_url=f"https://example.org/{n}",
+        department="European Paintings",
         image_url=f"https://example.org/{n}.jpg",
         image_license="cc0",
         is_public_domain=True,
@@ -196,3 +197,9 @@ def test_client_cache_rate_and_stop(tmp_path):
         c2.djvu("ident")
     with pytest.raises(ia.IAStop):  # arrêt consigné : aucune nouvelle requête
         c2.metadata("ident")
+
+
+def test_referential_departments_filter_candidates(tmp_path):
+    other = ref("1", (71.1, 91.4)).model_copy(update={"department": "Egyptian Art"})
+    rep, _ = _build(tmp_path, [other])
+    assert rep["resolved"] == 0

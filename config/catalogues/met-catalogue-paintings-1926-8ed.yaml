@@ -9,6 +9,7 @@ type: museum_catalogue
 language: eng
 rights_sheet: docs/sources/inventory/met-getty.yaml
 referential: met
+referential_departments: [European Paintings]  # le référentiel Met contient aussi d'autres départements
 pages:
   first: 23    # « CATALOGUE OF PAINTINGS », première entrée (ABBEY)
   last: 470    # dernière entrée (ZUGEL) ; l'index des artistes suit

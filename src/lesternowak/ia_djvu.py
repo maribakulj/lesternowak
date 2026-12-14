@@ -654,6 +654,9 @@ def build_ia_volume(
     from lesternowak.getty_quire import git_version
 
     t0 = datetime.now(UTC)
+    deps = {str(x).lower() for x in cfg.raw.get("referential_departments") or []}
+    if refs is not None and deps:  # candidats limités aux départements du catalogue
+        refs = [r for r in refs if r.department.lower() in deps]
     meta_f = client.metadata(cfg.identifier)
     djvu = client.djvu(cfg.identifier)
     assert djvu.body is not None and meta_f.body is not None

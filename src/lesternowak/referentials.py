@@ -268,6 +268,239 @@ def build_met(
     }
 
 
+# --- Met : export officiel CC0 MetObjects.csv (voie en volume, sans API) -------------------------
+
+MET_CSV_URL = "https://media.githubusercontent.com/media/metmuseum/openaccess/master/MetObjects.csv"
+MET_CSV_PAGE = "https://github.com/metmuseum/openaccess"
+# European Paintings ; les portraits de momies cités par Mummy Portraits sont catalogués par le Met
+# en Egyptian Art (ex. 66.99.141, 25.184.20) ; Greek and Roman Art par prudence.
+MET_CSV_DEPARTMENTS = ("European Paintings", "Egyptian Art", "Greek and Roman Art")
+
+
+def met_csv_to_ref(row: dict[str, str], retrieved_at: str, source_url: str) -> ReferenceArtwork:
+    """Ligne de `MetObjects.csv` -> `ReferenceArtwork`, même schéma que la voie API.
+
+    Le CSV ne porte aucune URL d'image : `image_url` reste vide et la licence d'image `unknown`
+    (jamais devinée ; voir `fetch_met_images`)."""
+    oid = row["Object ID"].strip()
+    year = (row.get("AccessionYear") or "").strip()[:4]
+    dims = row.get("Dimensions") or ""
+    link = (row.get("Link Resource") or "").strip()
+    if link.startswith("http://"):
+        link = "https://" + link[len("http://") :]
+    return ReferenceArtwork(
+        ref_id=f"met:{oid}",
+        source="met",
+        external_id=oid,
+        accession_number=row.get("Object Number") or "",
+        title=row.get("Title") or "",
+        artist=row.get("Artist Display Name") or "",
+        artist_dates=row.get("Artist Display Bio") or "",
+        date=row.get("Object Date") or "",
+        medium=row.get("Medium") or "",
+        dimensions_raw=dims,
+        dimensions_cm=parse_dimensions(dims),
+        credit_line=row.get("Credit Line") or "",
+        accession_year=int(year) if year.isdigit() else None,
+        department=row.get("Department") or "",
+        collection_url=link,
+        image_url="",
+        image_license="unknown",
+        is_public_domain=(row.get("Is Public Domain") or "").strip().lower() == "true",
+        other_numbers=[],
+        retrieved_at=retrieved_at,
+        source_url=source_url,
+    )
+
+
+def _csv_text_lines(chunks: Iterator[bytes]) -> Iterator[str]:
+    """Octets -> lignes (fins conservées, pour les champs CSV multilignes), BOM UTF-8 retiré."""
+    import codecs
+
+    dec = codecs.getincrementaldecoder("utf-8-sig")(errors="replace")
+    buf = ""
+    for chunk in chunks:
+        buf += dec.decode(chunk)
+        *lines, buf = buf.split("\n")
+        for ln in lines:
+            yield ln + "\n"
+    buf += dec.decode(b"", final=True)
+    if buf:
+        yield buf
+
+
+def build_met_csv(
+    departments: tuple[str, ...] | list[str] = MET_CSV_DEPARTMENTS,
+    cache_dir: Path = Path("data/ref"),
+    url: str = MET_CSV_URL,
+    open_url: Callable[[urllib.request.Request], object] | None = None,
+    log: Callable[[str], None] = print,
+) -> dict:
+    """Référentiel Met depuis l'export officiel CC0 (une requête GET, lecture en flux).
+
+    Le CSV complet n'est jamais écrit sur disque : seules les lignes des départements demandés
+    sont conservées dans `data/ref/met.jsonl` (réécrit en entier, atomiquement). Refuse un pointeur
+    Git LFS ou tout contenu qui n'a pas l'en-tête attendu."""
+    import csv
+    import hashlib
+
+    csv.field_size_limit(10**9)
+    wanted = {d.lower() for d in departments}
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    opener = open_url or (lambda r: urllib.request.urlopen(r, timeout=120))
+    h = hashlib.sha256()
+    size = 0
+    t0 = time.monotonic()
+    now = datetime.now(UTC).isoformat(timespec="seconds")
+
+    resp = opener(req)
+    headers = getattr(resp, "headers", None)
+    meta = {
+        "etag": headers.get("ETag") if headers else None,
+        "last_modified": headers.get("Last-Modified") if headers else None,
+    }
+
+    def chunks() -> Iterator[bytes]:
+        nonlocal size
+        while chunk := resp.read(1 << 20):  # type: ignore[attr-defined]
+            h.update(chunk)
+            size += len(chunk)
+            yield chunk
+
+    path = cache_path("met", cache_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    n_read = n_kept = 0
+    per_dept: dict[str, int] = {}
+    try:
+        with tmp.open("w", encoding="utf-8") as out:
+            rd = csv.reader(_csv_text_lines(chunks()))
+            header = next(rd, None)
+            if not header:
+                raise RuntimeError("MetObjects.csv : flux vide")
+            if header[0].startswith("version https://git-lfs"):
+                raise RuntimeError("pointeur Git LFS reçu au lieu du CSV : URL brute LFS requise")
+            if "Object ID" not in header or "Department" not in header:
+                raise RuntimeError(f"en-tête inattendu : {header[:5]}")
+            for row in rd:
+                n_read += 1
+                if len(row) != len(header):
+                    continue
+                d = dict(zip(header, row, strict=True))
+                if d["Department"].strip().lower() not in wanted:
+                    continue
+                out.write(met_csv_to_ref(d, now, url).model_dump_json() + "\n")
+                n_kept += 1
+                per_dept[d["Department"]] = per_dept.get(d["Department"], 0) + 1
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+    finally:
+        close = getattr(resp, "close", None)
+        if close:
+            close()
+    tmp.replace(path)
+    log(f"met csv : {n_read} lignes lues, {n_kept} conservées")
+    return {
+        "url": url,
+        "bytes": size,
+        "sha256": h.hexdigest(),
+        **meta,
+        "rows_read": n_read,
+        "kept": n_kept,
+        "per_department": per_dept,
+        "departments": list(departments),
+        "out": str(path),
+        "seconds": round(time.monotonic() - t0, 1),
+    }
+
+
+def resolved_met_ids(slice_dirs: list[Path]) -> list[str]:
+    """Identifiants Met (`met:<id>`) des objets résolus par un volume : `artworks.jsonl`, entrées
+    dont la résolution n'est pas `unresolved` et qui portent un `ref_id` Met."""
+    out: dict[str, None] = {}
+    for d in slice_dirs:
+        f = d / "artworks.jsonl"
+        if not f.exists():
+            continue
+        for line in f.read_text("utf-8").splitlines():
+            if not line.strip():
+                continue
+            a = json.loads(line)
+            if (a.get("resolution") or {}).get("status") not in (None, "resolved"):
+                continue
+            for e in a.get("external_ids") or []:
+                rid = e.get("ref_id", "")
+                if rid.startswith("met:"):
+                    out[rid] = None
+    return list(out)
+
+
+def _met_object_fetch(url: str) -> tuple[int, dict | None]:
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            return resp.status, json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        return e.code, None
+
+
+def fetch_met_images(
+    ref_ids: list[str],
+    cache_dir: Path = Path("data/ref"),
+    fetch: Callable[[str], tuple[int, dict | None]] = _met_object_fetch,
+    sleep: Callable[[float], None] = time.sleep,
+    log: Callable[[str], None] = print,
+) -> dict:
+    """Complète `image_url` / `image_license` des objets Met demandés (résolus par un volume),
+    via `/objects/{id}` : au plus 1 requête/s, aucun nouvel essai, arrêt au premier 403/429 (ou
+    toute réponse hors 200/404), statut consigné dans `data/ref/met-images-status.jsonl`.
+    Mêmes règles que la voie API : image gardée seulement si `isPublicDomain` (CC0)."""
+    path = cache_path("met", cache_dir)
+    refs = load_cache(path)
+    by_id = {r.ref_id: r for r in refs}
+    log_path = cache_dir / "met-images-status.jsonl"
+    done: set[str] = set()
+    if log_path.exists():
+        for ln in log_path.read_text("utf-8").splitlines():
+            if ln.strip() and json.loads(ln)["status"] in (200, 404):
+                done.add(json.loads(ln)["ref_id"])
+    todo = [i for i in dict.fromkeys(ref_ids) if i in by_id and i not in done]
+    stats: dict = {"requested": len(todo), "updated": 0, "not_found": 0, "requests": 0}
+    stats["stopped"] = None
+    last = 0.0
+    for rid in todo:
+        wait = 1.0 - (time.monotonic() - last)
+        if last and wait > 0:
+            sleep(wait)
+        last = time.monotonic()
+        status, obj = fetch(f"{MET_API}/objects/{by_id[rid].external_id}")
+        stats["requests"] += 1
+        at = datetime.now(UTC).isoformat(timespec="seconds")
+        entry = {"ref_id": rid, "status": status, "at": at}
+        if status == 200 and obj is not None:
+            img = obj.get("primaryImage") or ""
+            pd = bool(obj.get("isPublicDomain"))
+            r = by_id[rid]
+            r.image_url = img if (pd and img) else ""
+            r.image_license = "cc0" if (pd and img) else ("restricted" if img else "unknown")
+            stats["updated"] += 1
+        elif status == 404:
+            stats["not_found"] += 1
+        else:
+            stats["stopped"] = status
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        with log_path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(entry) + "\n")
+        if stats["stopped"] is not None:
+            log(f"ARRÊT : statut {status} sur {rid} (aucun nouvel essai)")
+            break
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text("".join(r.model_dump_json() + "\n" for r in refs), "utf-8")
+    tmp.replace(path)
+    return stats
+
+
 # --- Louvre via Joconde (open data, Licence Ouverte 2.0) -----------------------------------
 
 JOCONDE_CSV = "https://ministere-culture.s3.sbg.io.cloud.ovh.net/POP/joconde.csv"

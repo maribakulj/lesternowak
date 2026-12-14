@@ -5,8 +5,39 @@ Caches JSONL sous `data/ref/<source>.jsonl` (ignorés par Git), modèle `Referen
 E0 / E2 composite (ADR 0003) et de source d'images quand la licence le permet. Aucune fusion
 automatique entre sources : `ref_id = <source>:<id externe>`.
 
-Commandes : `lesternowak ref-build met --department "European Paintings"` (reprise incrémentale :
-les `external_id` déjà en cache sont sautés) ; `lesternowak ref-build louvre --limit 500`.
+Commandes : `lesternowak ref-build met --csv` (voie en volume, recommandée, voir ci-dessous) ;
+`lesternowak ref-build met --department "European Paintings"` (API, reprise incrémentale : les
+`external_id` déjà en cache sont sautés ; **n'a plus été utilisée depuis le 403 du 2026-12-14**) ;
+`lesternowak ref-build louvre --limit 500`.
+
+## Met : export officiel `MetObjects.csv` (voie retenue depuis 2026-12-14)
+
+- Source : dépôt `metmuseum/openaccess` (https://github.com/metmuseum/openaccess), fichier
+  `MetObjects.csv` (Git LFS), servi par
+  `https://media.githubusercontent.com/media/metmuseum/openaccess/master/MetObjects.csv`
+  (vérifié : CSV réel, en-tête `Object Number,Is Highlight,…`, pas un pointeur LFS ; la commande refuse
+  un pointeur). Recommandé par https://metmuseum.github.io/ pour l'usage en volume. **Licence : CC0**
+  (données Open Access du Met ; le CSV n'a pas d'URL d'image).
+- Téléchargé le **2026-12-14**, une seule requête GET, lu en flux, **jamais conservé sur disque** :
+  341 328 767 octets, sha256
+  `99d96fda7b978afd491516022bc4ad7f1e8d8ccf2620ebdf7827457071a1d288` (= ETag), `Last-Modified`
+  2026-12-14 19:20:43 GMT. 503 713 lignes d'objets lues en 8 s.
+- Filtre par département : European Paintings (2 650 lignes, identique au décompte de l'API du
+  2026-11-17), Egyptian Art (28 159) et Greek and Roman Art (33 629), ces deux derniers parce que
+  *Mummy Portraits* cite des accessions du Met en Egyptian Art (66.99.141, 25.184.20). 64 438 fiches
+  écrites dans `data/ref/met.jsonl`, même schéma `ReferenceArtwork` que la voie API.
+- Champs : accession (`Object Number`), titre, artiste et bio, date, médium, dimensions (même
+  chaîne que l'API, donc même `dimensions_cm`), `Credit Line`, `AccessionYear`, `Department`,
+  `Is Public Domain`, `Link Resource` (fiche, passée en https). **Manque** : `primaryImage`.
+  `image_url` vide et `image_license = unknown` : aucune image n'est affichée ni devinée.
+- Images, plus tard : `lesternowak ref-images met --slice <volume> …` interroge
+  `/public/collection/v1/objects/{id}` pour les seuls objets résolus par un volume, au plus 1 requête
+  par seconde, arrêt au premier 403/429 (statut consigné dans `data/ref/met-images-status.jsonl`,
+  aucun nouvel essai, User-Agent inchangé). Non exécutée le 2026-12-14 (testée hors ligne).
+- Conséquence : `resolved_with_cc0_image` vaut 0 pour Met 1926 tant que `ref-images` n'a pas tourné.
+- Le catalogue Met 1926 ne cherche ses candidats que dans European Paintings
+  (`referential_departments` dans sa config) : le référentiel étendu multiplie le coût de résolution
+  par 24 sans bénéfice pour des peintures.
 
 ## Met (European Paintings)
 

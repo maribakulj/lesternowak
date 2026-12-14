@@ -66,9 +66,24 @@ def build_parser() -> argparse.ArgumentParser:
     rb.add_argument(
         "--fetch-dump", action="store_true", help="aic : télécharger le dump (1 requête)"
     )
-    rb.add_argument("--department", default="European Paintings")
+    rb.add_argument(
+        "--department",
+        action="append",
+        help="met : département (répétable ; défaut API : European Paintings)",
+    )
+    rb.add_argument(
+        "--csv",
+        action="store_true",
+        help="met : export officiel CC0 MetObjects.csv en flux (sans API)",
+    )
     rb.add_argument("--limit", type=int, default=500)
     rb.add_argument("--out", type=Path, default=Path("data/ref"))
+    ri = sub.add_parser(
+        "ref-images", help="URL d'image Met pour les objets résolus (API, 1 req/s, arrêt au 403)"
+    )
+    ri.add_argument("source", choices=["met"])
+    ri.add_argument("--slice", type=Path, action="append", required=True, dest="slices")
+    ri.add_argument("--out", type=Path, default=Path("data/ref"))
     ev = sub.add_parser("eval", help="mesurer des liens prédits contre un gold")
     ev.add_argument("--gold", type=Path, required=True)
     ev.add_argument("--pred", type=Path, default=Path("data/slice/links.jsonl"))
@@ -361,8 +376,12 @@ def cmd_validate(args) -> int:
 def cmd_ref_build(args: argparse.Namespace) -> int:
     from lesternowak import referentials
 
-    if args.source == "met":
-        stats = referentials.build_met(args.department, cache_dir=args.out)
+    if args.source == "met" and args.csv:
+        stats = referentials.build_met_csv(
+            args.department or referentials.MET_CSV_DEPARTMENTS, cache_dir=args.out
+        )
+    elif args.source == "met":
+        stats = referentials.build_met((args.department or ["European Paintings"])[0], args.out)
     elif args.source == "aic":
         if args.fetch_dump and args.dump:
             print(json.dumps(referentials.fetch_aic_dump(args.dump), ensure_ascii=False))
@@ -373,6 +392,15 @@ def cmd_ref_build(args: argparse.Namespace) -> int:
         stats = referentials.build_louvre(limit=args.limit, cache_dir=args.out)
     print(json.dumps(stats, ensure_ascii=False))
     return 0
+
+
+def cmd_ref_images(args: argparse.Namespace) -> int:
+    from lesternowak import referentials
+
+    ids = referentials.resolved_met_ids(args.slices)
+    stats = referentials.fetch_met_images(ids, cache_dir=args.out)
+    print(json.dumps(stats, ensure_ascii=False))
+    return 3 if stats["stopped"] else 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -402,6 +430,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "dashboard": cmd_dashboard,
         "review-export": cmd_review_export,
         "ref-build": cmd_ref_build,
+        "ref-images": cmd_ref_images,
     }
     if args.command in handlers:
         return handlers[args.command](args)
