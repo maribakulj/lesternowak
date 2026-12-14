@@ -142,3 +142,8 @@ def test_alto_falls_back_to_rde_then_prefers_it(tmp_path):
     assert sum("alto.xml" in u for u in urls) == 3  # trois 404 v3, puis RDE directement
     assert sum("RequestDigitalElement" in u for u in urls) == 5
     assert "O=bpt6k1&E=ALTO&Deb=4" in urls[-2]
+
+
+def test_split_textebrut_form_feed():
+    pages = g.split_textebrut(b"p1 ligne\n\fp2\n\fp3")
+    assert pages == ["p1 ligne", "p2", "p3"]

@@ -392,9 +392,16 @@ def iiif_region_url(ark: str, n: int, region: tuple[float, float, float, float],
 
 
 def split_textebrut(raw: bytes) -> list[str]:
-    """Pages du texte brut document entier (séparateur `</BR>`), `<br/>` -> saut de ligne."""
+    """Pages du texte brut document entier, `<br/>` -> saut de ligne.
+
+    Séparateur de pages : `</BR>` (ancien service) ; à défaut, saut de page `\\f` (passerelle
+    openapi.bnf.fr, constaté le 2026-12-14). L'alignement vue/page reste vérifié contre l'ALTO.
+    """
     text = raw.decode("utf-8", errors="replace")
-    pages = re.split(r"</BR>", text, flags=re.IGNORECASE)
+    if re.search(r"</BR>", text, flags=re.IGNORECASE):
+        pages = re.split(r"</BR>", text, flags=re.IGNORECASE)
+    else:
+        pages = text.split("\f")
     out = []
     for p in pages:
         p = re.sub(r"<br\s*/?>", "\n", p, flags=re.IGNORECASE)
