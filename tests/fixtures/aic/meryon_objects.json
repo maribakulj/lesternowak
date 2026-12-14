@@ -1,0 +1,23 @@
+[
+  {"id": 7711, "title": "La Pompe Notre-Dame, Paris", "artist_title": "Charles Meryon",
+   "artist_display": "Charles Meryon\nFrench, 1821-1868", "artwork_type_title": "Print",
+   "catalogue_display": "<p>Burty 45</p><p>Delteil & Wright 31 VI/IX</p><p>Delteil 31 VI/IX</p>",
+   "is_public_domain": true, "image_id": "img-7711", "main_reference_number": "1900.1"},
+  {"id": 53925, "title": "La Pompe Notre-Dame, Paris", "artist_title": "Charles Meryon",
+   "artist_display": "Charles Meryon\nFrench, 1821-1868", "artwork_type_title": "Print",
+   "catalogue_display": "<p>Delteil & Wright 31 VII/IX</p><p>Delteil 31 VII/IX</p>",
+   "is_public_domain": true, "image_id": "img-53925", "main_reference_number": "1900.2"},
+  {"id": 63846, "title": "The Old Louvre, Paris, 1651", "artist_title": "Charles Meryon",
+   "artist_display": "Charles Meryon\nFrench, 1821-1868", "artwork_type_title": "Print",
+   "catalogue_display": "<p>Burty 30</p><p>Delteil & Wright 53 V/VI</p><p>Delteil 53 V/VI</p>",
+   "is_public_domain": true, "image_id": "9a6183e2-378f-22eb-5481-c69ffbde55b8",
+   "main_reference_number": "1900.3"},
+  {"id": 900001, "title": "Objet synthetique non domaine public", "artist_title": "Charles Meryon",
+   "artist_display": "Charles Meryon\nFrench, 1821-1868", "artwork_type_title": "Print",
+   "catalogue_display": "<p>Delteil 35 I/I</p>",
+   "is_public_domain": false, "image_id": "img-900001", "main_reference_number": "synthetic"},
+  {"id": 900002, "title": "Autre artiste, meme numero", "artist_title": "Rembrandt van Rijn",
+   "artist_display": "Rembrandt van Rijn\nDutch, 1606-1669", "artwork_type_title": "Print",
+   "catalogue_display": "<p>Delteil 32 I/I</p>",
+   "is_public_domain": true, "image_id": "img-900002", "main_reference_number": "synthetic"}
+]

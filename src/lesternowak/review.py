@@ -348,6 +348,163 @@ def ia_notices_items(slice_dir: Path) -> list[ReviewItem]:
     return items
 
 
+def ia_numbered_items(slice_dir: Path) -> list[ReviewItem]:
+    """Slice `ia_djvu_numbered` (catalogue d'estampes) : un élément par lien E1 proposé (les liens
+    `unresolved`, notices à numérotation trouée ou suspecte, ne sont pas présentés). Chaque élément
+    porte le numéro de catalogue (« Delteil 31 »), les objets AIC candidats avec leur lien, et
+    l'image de l'objet AIC seulement si la résolution E0 est unique ET que les droits d'image du
+    lien l'autorisent. Par estampe à objet AIC unique, un élément `identity` distinct."""
+    from lesternowak.models import LinkStatus, RightsDecision
+
+    spans = {s.id: s for s in read_jsonl(slice_dir / "spans.jsonl", Span)}
+    arts = {a.id: a for a in read_jsonl(slice_dir / "artworks.jsonl", ArtworkRef)}
+    links = read_jsonl(slice_dir / "links.jsonl", Link)
+    params = read_jsonl(slice_dir / "runs.jsonl", Run)[0].params
+    corpus, ident, catalogue = params["catalogue"], params["identifier"], params["print_catalogue"]
+    res = {
+        r["artwork_id"]: r
+        for r in (
+            json.loads(x)
+            for x in (slice_dir / "resolutions.jsonl").read_text("utf-8").splitlines()
+            if x
+        )
+    }
+
+    def source(sp: Span) -> ReviewSource:
+        n = sp.page_refs[0].view - 1
+        return ReviewSource(
+            url=f"https://archive.org/details/{ident}/page/n{n}/mode/1up",
+            page_label=f"vue {n + 1}",
+            page_image_url=f"https://archive.org/download/{ident}/page/n{n}_w800.jpg",
+        )
+
+    def other_ids(art: ArtworkRef) -> dict[str, str]:
+        r = res[art.id]
+        out = {"artwork_local_id": art.artwork_local_id or "", "resolution": r["status"]}
+        if r["status"] == "resolved":
+            out["aic_ref_id"] = r["ref_id"]
+        elif r["status"] == "ambiguous":
+            out["aic_candidates"] = " ; ".join(
+                f"{e['ref_id']} {','.join(x for x in e['states'] if x) or 'état ?'} "
+                f"{e['collection_url']}"
+                for e in art.external_ids
+            )
+        return out
+
+    def shown(art: ArtworkRef, lk: Link | None) -> bool:
+        r = res[art.id]
+        ok = r["status"] == "resolved" and bool(r["image_url"]) and r["is_public_domain"]
+        if lk is None:
+            return ok
+        return ok and any(
+            x.action == "display_pilot" and x.decision.value == "allow"
+            for x in lk.rights
+            if isinstance(x, RightsDecision) and x.asset == "images"
+        )
+
+    def note(art: ArtworkRef) -> str:
+        r = res[art.id]
+        if r["status"] == "resolved":
+            return (
+                f" Estampe : {catalogue} {art.catalogue_number} = objet AIC {r['ref_id']} "
+                "(E0, objet unique, identité non vérifiée : voir l'élément identity)."
+            )
+        if r["status"] == "ambiguous":
+            return (
+                f" {catalogue} {art.catalogue_number} cité par {len(r['candidates'])} objets AIC "
+                "(épreuves ou états) : aucun choisi, aucune image."
+            )
+        return f" {catalogue} {art.catalogue_number} : aucun objet AIC correspondant."
+
+    items: list[ReviewItem] = []
+    first_span: dict[str, Span] = {}
+    for lk in links:
+        if lk.status == LinkStatus.unresolved:
+            continue
+        sp, art = spans[lk.span_id], arts[lk.artwork_id]
+        first_span.setdefault(art.id, sp)
+        r, ev = res[art.id], lk.evidence[0]
+        ok = shown(art, lk)
+        items.append(
+            ReviewItem(
+                item_id=item_id_for(corpus, lk.id, sp.id, art.id),
+                corpus=corpus,
+                link_id=lk.id,
+                artwork=ReviewArtwork(
+                    id=art.id,
+                    title=art.local_label or "",
+                    catalogue_number=f"{catalogue} {art.catalogue_number}",
+                    other_ids=other_ids(art),
+                    collection_url=r["collection_url"] if r["status"] == "resolved" else None,
+                    image_url=r["image_url"] if ok else None,
+                    image_display_allowed=ok,
+                ),
+                passage=ReviewPassage(
+                    span_id=sp.id,
+                    text=sp.text,
+                    section=sp.section_label.split(" · ")[-1],
+                    char_start=sp.char_start,
+                    char_end=sp.char_end,
+                ),
+                highlights=_ia_highlights(sp, art.local_attributes, set()),
+                source=source(sp),
+                proposal=ReviewProposal(
+                    relation=Relation.about,
+                    function=None,
+                    evidence_mechanism=ev.mechanism,
+                    explanation=ev.explanation + note(art),
+                ),
+                rights_summary=_rights_summary(lk),
+            )
+        )
+    for aid, r in res.items():
+        if r["status"] != "resolved" or aid not in first_span:
+            continue
+        art, sp = arts[aid], first_span[aid]
+        ok = shown(art, None)
+        items.append(
+            ReviewItem(
+                item_id=item_id_for(corpus + "|identity", None, sp.id, art.id),
+                corpus=corpus,
+                kind="identity",
+                link_id=None,
+                artwork=ReviewArtwork(
+                    id=art.id,
+                    title=f"{art.local_label} = {r['title']} ({r['artist']})",
+                    catalogue_number=f"{catalogue} {art.catalogue_number}",
+                    other_ids=other_ids(art),
+                    collection_url=r["collection_url"],
+                    image_url=r["image_url"] if ok else None,
+                    image_display_allowed=ok,
+                ),
+                passage=ReviewPassage(
+                    span_id=sp.id,
+                    text=sp.text,
+                    section=corpus + " (identité)",
+                    char_start=sp.char_start,
+                    char_end=sp.char_end,
+                ),
+                highlights=[],
+                source=source(sp),
+                proposal=ReviewProposal(
+                    relation=Relation.about,
+                    function=None,
+                    evidence_mechanism="identity_E0_print_catalogue",
+                    explanation=(
+                        f"Identité : la notice « {art.local_label} » désigne-t-elle l'objet AIC "
+                        f"affiché ? Clé E0 : ({catalogue}, {params['artist_token']}, "
+                        f"{art.catalogue_number}), objet AIC unique ; proposition par règle, non "
+                        "validée. Décision : about = même estampe, not_about = autre estampe, "
+                        "unsure = indécidable."
+                    ),
+                ),
+                rights_summary="image : AIC, domaine public (CC0 selon artic.edu/terms) ; "
+                "texte : domaine public (fiche d'inventaire)",
+            )
+        )
+    return items
+
+
 def quire_figures_items(slice_dir: Path) -> list[ReviewItem]:
     from lesternowak.quire_review import quire_items
 
@@ -358,6 +515,7 @@ ADAPTERS: dict[str, Callable[[Path], list[ReviewItem]]] = {
     "getty-terracottas": terracottas_items,
     "gallica-notices": gallica_items,
     "ia-notices": ia_notices_items,
+    "ia-numbered": ia_numbered_items,
     "quire-figures": quire_figures_items,
 }
 

@@ -57,7 +57,15 @@ def build_parser() -> argparse.ArgumentParser:
     rb = sub.add_parser(
         "ref-build", help="construire un référentiel local (data/ref/<source>.jsonl)"
     )
-    rb.add_argument("source", choices=["met", "louvre"])
+    rb.add_argument("source", choices=["met", "louvre", "aic"])
+    rb.add_argument("--catalogue", default="Delteil", help="aic : catalogue cité")
+    rb.add_argument("--artist", default="Meryon", help="aic : artiste (artist_title)")
+    rb.add_argument(
+        "--dump", type=Path, help="aic : dump officiel local (repli si l'API répond 403)"
+    )
+    rb.add_argument(
+        "--fetch-dump", action="store_true", help="aic : télécharger le dump (1 requête)"
+    )
     rb.add_argument("--department", default="European Paintings")
     rb.add_argument("--limit", type=int, default=500)
     rb.add_argument("--out", type=Path, default=Path("data/ref"))
@@ -301,14 +309,24 @@ def cmd_build(args) -> int:
 
 
 def cmd_ia_build(args) -> int:
-    from lesternowak import ia_djvu
+    import yaml
+
+    from lesternowak import ia_djvu, ia_numbered
     from lesternowak.referentials import iter_cache
 
-    cfg = ia_djvu.load_ia_config(args.catalogue)
+    numbered = yaml.safe_load(args.catalogue.read_text("utf-8")).get("route") == "ia_djvu_numbered"
+    cfg = (
+        ia_numbered.load_numbered_config(args.catalogue)
+        if numbered
+        else ia_djvu.load_ia_config(args.catalogue)
+    )
     refs = list(iter_cache(cfg.referential, args.ref_dir)) if cfg.referential else None
     client = ia_djvu.IAClient(cache_root=args.cache)
     try:
-        report = ia_djvu.build_ia_volume(cfg, client, args.out, refs=refs or None)
+        if numbered:
+            report = ia_numbered.build_numbered_volume(cfg, client, args.out, refs=refs or None)
+        else:
+            report = ia_djvu.build_ia_volume(cfg, client, args.out, refs=refs or None)
     except ia_djvu.IAStop as e:
         print(f"ARRÊT Internet Archive : {e}", file=sys.stderr)
         return 3
@@ -345,6 +363,12 @@ def cmd_ref_build(args: argparse.Namespace) -> int:
 
     if args.source == "met":
         stats = referentials.build_met(args.department, cache_dir=args.out)
+    elif args.source == "aic":
+        if args.fetch_dump and args.dump:
+            print(json.dumps(referentials.fetch_aic_dump(args.dump), ensure_ascii=False))
+        stats = referentials.build_aic(
+            args.catalogue, args.artist, cache_dir=args.out, dump=args.dump
+        )
     else:
         stats = referentials.build_louvre(limit=args.limit, cache_dir=args.out)
     print(json.dumps(stats, ensure_ascii=False))

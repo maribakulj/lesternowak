@@ -34,9 +34,10 @@ ImageLicense = Literal["cc0", "public_domain", "restricted", "unknown"]
 
 
 class OtherNumber(BaseModel):
-    scheme: str  # ex. "Villot", "Both de Tauzia", "inv_ancien"
+    scheme: str  # ex. "Villot", "Both de Tauzia", "inv_ancien", "Delteil"
     value: str
     source: str  # provenance de l'attribut (URL ou champ de la source)
+    state: str = ""  # estampes : état cité par le référentiel (« VI/IX »), hors clé d'œuvre
 
 
 class ReferenceArtwork(BaseModel):
@@ -59,6 +60,8 @@ class ReferenceArtwork(BaseModel):
     image_license: ImageLicense = "unknown"
     is_public_domain: bool = False
     other_numbers: list[OtherNumber] = Field(default_factory=list)
+    object_type: str = ""  # ex. « Print » (AIC `artwork_type_title`)
+    catalogue_display: str = ""  # AIC : champ HTML brut, conservé tel quel
     retrieved_at: str = ""
     source_url: str = ""
 
@@ -136,20 +139,35 @@ def append_cache(path: Path, ref: ReferenceArtwork) -> None:
 class PoliteClient:
     """GET JSON limité en débit, avec backoff sur 429/5xx et respect de `Retry-After`."""
 
-    def __init__(self, max_per_sec: float, max_retries: int = 6, sleep=time.sleep):
+    def __init__(
+        self,
+        max_per_sec: float,
+        max_retries: int = 6,
+        sleep=time.sleep,
+        headers: dict[str, str] | None = None,
+    ):
         self.min_interval = 1.0 / max_per_sec
         self.max_retries = max_retries
         self._last = 0.0
         self._sleep = sleep
+        self.headers = headers or {}
+        self.requests = 0
 
-    def get_json(self, url: str) -> dict | None:
-        """None si 404 (statut consigné par l'appelant) ; lève sur échec persistant."""
+    def get_json(self, url: str, body: dict | None = None) -> dict | None:
+        """None si 404 (statut consigné par l'appelant) ; lève sur échec persistant.
+        Avec `body` : POST JSON (recherche AIC)."""
         for attempt in range(self.max_retries):
             wait = self.min_interval - (time.monotonic() - self._last)
             if wait > 0:
                 self._sleep(wait)
             self._last = time.monotonic()
-            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+            hdrs = {"User-Agent": USER_AGENT, **self.headers}
+            data = None
+            if body is not None:
+                data = json.dumps(body).encode("utf-8")
+                hdrs["Content-Type"] = "application/json"
+            req = urllib.request.Request(url, data=data, headers=hdrs)
+            self.requests += 1
             try:
                 with urllib.request.urlopen(req, timeout=60) as resp:
                     return json.loads(resp.read().decode("utf-8"))
@@ -517,3 +535,266 @@ def resolve(local: LocalAttrs, refs: list[ReferenceArtwork]) -> ResolutionResult
 
 def iter_cache(source: str, root: Path = Path("data/ref")) -> Iterator[ReferenceArtwork]:
     yield from load_cache(cache_path(source, root))
+
+
+# --- Art Institute of Chicago (estampes : numéros de catalogue raisonné) ---------------------
+# Conditions d'usage et preuves : docs/sources/rights/delteil-meryon-aic.md.
+
+AIC_API = "https://api.artic.edu/api/v1"
+AIC_IIIF = "https://www.artic.edu/iiif/2"
+AIC_WEB = "https://www.artic.edu/artworks"
+AIC_FIELDS = (
+    "id,title,artist_title,artist_display,date_display,medium_display,dimensions,credit_line,"
+    "main_reference_number,catalogue_display,is_public_domain,image_id,artwork_type_title,"
+    "department_title"
+)
+AIC_USER_AGENT = "lesternowak-research/0.1 (recherche non commerciale)"
+
+# « Delteil 31 VI/IX », « Delteil & Wright 22 », « Bartsch XV.22.1 », « Delteil 1748 I/III »
+_CAT_REF = re.compile(
+    r"^(?P<cat>[^\d]*?[^\d\s])\s+"
+    r"(?P<num>(?:[IVXLC]+\.\d+\.\d+|[IVXLC]+\.\d+|\d+[A-Za-z]?))"
+    r"(?:\s+(?P<state>\S.*))?$"
+)
+
+
+def _strip_tags(html: str) -> list[str]:
+    parts = re.split(r"</p>|<br\s*/?>|</li>|\n", html or "", flags=re.IGNORECASE)
+    out = []
+    for part in parts:
+        txt = re.sub(r"<[^>]+>", " ", part)
+        txt = re.sub(r"&amp;", "&", txt)
+        txt = re.sub(r"&nbsp;", " ", txt)
+        txt = re.sub(r"\s+", " ", txt).strip()
+        if txt:
+            out.append(txt)
+    return out
+
+
+def parse_catalogue_display(html: str) -> list[dict]:
+    """Champ `catalogue_display` (HTML) -> [{catalogue, number, state, raw}].
+
+    Un renvoi par paragraphe. L'état (« VI/IX ») est séparé du numéro et ne fait jamais partie de
+    la clé d'œuvre. Les lignes qui ne suivent pas « Catalogue numéro [état] » sont ignorées."""
+    out = []
+    for line in _strip_tags(html):
+        m = _CAT_REF.match(line)
+        if m:
+            out.append(
+                {
+                    "catalogue": m["cat"].strip(),
+                    "number": m["num"],
+                    "state": (m["state"] or "").strip(),
+                    "raw": line,
+                }
+            )
+    return out
+
+
+def aic_to_ref(obj: dict, retrieved_at: str) -> ReferenceArtwork:
+    oid = str(obj["id"])
+    pd = bool(obj.get("is_public_domain"))
+    image_id = obj.get("image_id") or ""
+    # image seulement si l'objet porte le drapeau domaine public (CC0 selon les conditions AIC)
+    img = f"{AIC_IIIF}/{image_id}/full/843,/0/default.jpg" if (pd and image_id) else ""
+    src = f"{AIC_WEB}/{oid}"
+    return ReferenceArtwork(
+        ref_id=f"aic:{oid}",
+        source="aic",
+        external_id=oid,
+        accession_number=obj.get("main_reference_number") or "",
+        title=obj.get("title") or "",
+        artist=obj.get("artist_title") or "",
+        artist_dates=obj.get("artist_display") or "",
+        date=obj.get("date_display") or "",
+        medium=obj.get("medium_display") or "",
+        dimensions_raw=obj.get("dimensions") or "",
+        credit_line=obj.get("credit_line") or "",
+        department=obj.get("department_title") or "",
+        collection_url=src,
+        image_url=img,
+        image_license="cc0" if img else "unknown",
+        is_public_domain=pd,
+        object_type=obj.get("artwork_type_title") or "",
+        catalogue_display=obj.get("catalogue_display") or "",
+        other_numbers=[
+            OtherNumber(scheme=c["catalogue"], value=c["number"], source=src, state=c["state"])
+            for c in parse_catalogue_display(obj.get("catalogue_display") or "")
+        ],
+        retrieved_at=retrieved_at,
+        source_url=f"{AIC_API}/artworks/{oid}",
+    )
+
+
+def _slug(s: str) -> str:
+    return _norm(s).replace(" ", "-")
+
+
+AIC_DUMP_URL = "https://artic-api-data.s3.amazonaws.com/artic-api-data.tar.bz2"
+
+
+def fetch_aic_dump(path: Path, log: Callable[[str], None] = print) -> dict:
+    """Télécharge le dump officiel hebdomadaire (voie recommandée par l'AIC pour les lots larges,
+    et repli quand l'API répond 403). Une seule requête ; jamais extrait sur disque."""
+    import hashlib
+
+    if path.exists():
+        return {"path": str(path), "downloaded": False}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    req = urllib.request.Request(AIC_DUMP_URL, headers={"User-Agent": AIC_USER_AGENT})
+    h = hashlib.sha256()
+    with urllib.request.urlopen(req, timeout=600) as resp, path.open("wb") as fh:
+        while chunk := resp.read(1 << 20):
+            h.update(chunk)
+            fh.write(chunk)
+    log(f"dump AIC : {path.stat().st_size} octets, sha256 {h.hexdigest()}")
+    return {"path": str(path), "downloaded": True, "sha256": h.hexdigest()}
+
+
+def iter_aic_dump(path: Path, must_contain: tuple[bytes, ...]) -> Iterator[dict]:
+    """Objets `artworks` du dump (archive lue en flux, jamais extraite : données non fiables) dont
+    le JSON brut contient tous les jetons demandés."""
+    import tarfile
+
+    with tarfile.open(path, "r|bz2") as tar:
+        for m in tar:
+            if not (m.isfile() and "/json/artworks/" in m.name and m.name.endswith(".json")):
+                continue
+            fh = tar.extractfile(m)
+            raw = fh.read() if fh else b""
+            if all(tok in raw for tok in must_contain):
+                yield json.loads(raw)
+
+
+def build_aic(
+    catalogue: str,
+    artist: str,
+    cache_dir: Path = Path("data/ref"),
+    client: PoliteClient | None = None,
+    log: Callable[[str], None] = print,
+    page_size: int = 100,
+    max_pages: int = 20,
+    dump: Path | None = None,
+) -> dict:
+    """Estampes AIC d'un artiste citées dans un catalogue (`catalogue_display`), toutes
+    épreuves, domaine public ou non. Écrit `data/ref/aic-<artiste>.jsonl` (réécrit en entier).
+    Au plus 1 requête/s ; 403 = arrêt (statut), 429 = `Retry-After` respecté."""
+    client = client or PoliteClient(
+        max_per_sec=1.0, max_retries=3, headers={"AIC-User-Agent": AIC_USER_AGENT}
+    )
+    client.min_interval = max(client.min_interval, 1.0)
+    path = cache_path(f"aic-{_slug(artist)}", cache_dir)
+    t0 = time.monotonic()
+    now = datetime.now(UTC).isoformat(timespec="seconds")
+    refs: list[ReferenceArtwork] = []
+    total = None
+    if dump is not None:
+        tok = _norm(artist)
+        for obj in iter_aic_dump(dump, (artist.encode(), catalogue.encode())):
+            if (
+                tok in _norm(obj.get("artist_title") or "")
+                and catalogue.lower() in (obj.get("catalogue_display") or "").lower()
+            ):
+                refs.append(aic_to_ref(obj, now))
+        refs.sort(key=lambda r: int(r.external_id))
+        total = len(refs)
+    for page in range(1, max_pages + 1 if dump is None else 0):
+        body = {
+            "query": {
+                "bool": {
+                    "must": [
+                        {"match_phrase": {"catalogue_display": catalogue}},
+                        {"match_phrase": {"artist_title": artist}},
+                    ]
+                }
+            },
+            "fields": AIC_FIELDS.split(","),
+            "limit": page_size,
+            "page": page,
+        }
+        resp = client.get_json(f"{AIC_API}/artworks/search", body=body)
+        if resp is None:
+            break
+        total = resp.get("pagination", {}).get("total", 0)
+        data = resp.get("data", [])
+        refs.extend(aic_to_ref(o, now) for o in data)
+        log(f"aic/{artist}/{catalogue} : page {page}, {len(refs)}/{total}")
+        if not data or len(refs) >= (total or 0):
+            break
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(r.model_dump_json() + "\n" for r in refs), "utf-8")
+    cited = [r for r in refs if any(n.scheme.lower() == catalogue.lower() for n in r.other_numbers)]
+    return {
+        "source": "aic",
+        "catalogue": catalogue,
+        "artist": artist,
+        "total_reported": total,
+        "fetched": len(refs),
+        "with_catalogue_number": len(cited),
+        "public_domain": sum(r.is_public_domain for r in refs),
+        "with_image": sum(bool(r.image_url) for r in refs),
+        "requests": client.requests,
+        "source_route": "api" if dump is None else f"dump:{dump.name}",
+        "out": str(path),
+        "seconds": round(time.monotonic() - t0, 1),
+    }
+
+
+# --- résolution E0 des estampes : (catalogue, artiste, numéro) -------------------------------
+
+
+def print_key(number: str) -> str:
+    return re.sub(r"[^0-9a-z]+", "", number.lower())
+
+
+def resolve_print(
+    catalogue: str, artist_token: str, number: str, refs: list[ReferenceArtwork]
+) -> dict:
+    """Notice de catalogue d'estampes -> objets du référentiel citant le même (catalogue, numéro)
+    pour le même artiste.
+
+    Règle (E0, clé = catalogue exact + artiste + numéro ; l'état n'entre pas dans la clé) :
+    - un seul objet : `resolved` ;
+    - plusieurs objets (épreuves ou états d'une même estampe) : `ambiguous`, tous gardés,
+      aucun choisi ;
+    - aucun : `unresolved`.
+    « Delteil & Wright n » est un autre catalogue (nom exact comparé) : jamais pris pour
+    « Delteil n ».
+    """
+    cat, tok, key = catalogue.lower().strip(), _norm(artist_token), print_key(number)
+    hits = []
+    for r in refs:
+        if tok not in _norm(r.artist):
+            continue
+        states = [
+            n.state
+            for n in r.other_numbers
+            if n.scheme.lower().strip() == cat and print_key(n.value) == key
+        ]
+        if states:
+            hits.append((r, states))
+    cands = [r.ref_id for r, _ in hits]
+    states = {r.ref_id: sorted(set(s)) for r, s in hits}
+    if len(hits) == 1:
+        return {
+            "status": "resolved",
+            "candidates": cands,
+            "states": states,
+            "reason": f"E0 : « {catalogue} {number} » + artiste « {artist_token} » : objet unique",
+        }
+    if len(hits) > 1:
+        return {
+            "status": "ambiguous",
+            "candidates": cands,
+            "states": states,
+            "reason": (
+                f"[candidats multiples] « {catalogue} {number} » cité par {len(hits)} objets "
+                "(épreuves ou états d'une même estampe) ; tous gardés, aucun choisi"
+            ),
+        }
+    return {
+        "status": "unresolved",
+        "candidates": [],
+        "states": {},
+        "reason": f"[aucun objet] « {catalogue} {number} » absent du référentiel pour cet artiste",
+    }

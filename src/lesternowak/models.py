@@ -125,7 +125,9 @@ Span.model_rebuild()
 class Resolution(BaseModel):
     """Résolution œuvre locale -> référentiel externe (ADR 0003) ; `unresolved` est valide."""
 
-    status: Literal["resolved", "unresolved"] = "unresolved"
+    # ambiguous : même œuvre (E0) présente dans plusieurs fiches de référentiel (états, épreuves) ;
+    # tous les candidats sont gardés, aucun n'est choisi
+    status: Literal["resolved", "unresolved", "ambiguous"] = "unresolved"
     mechanism: Literal["E0", "E2_composite"] | None = None
     signals: list[dict] = Field(default_factory=list)
     candidates: list[str] = Field(default_factory=list)

@@ -485,3 +485,17 @@ authors:
     source_url: "non interrogé"
     pd: unknown
     note: "Non interrogé : Wikidata a répondu 429 deux fois le 2026-11-17, arrêt des requêtes conformément à la consigne. Ses articles restent pd: unknown."
+
+  - name: "Delteil, Loÿs (1869-1927)"
+    death_year: 1927
+    identity_confidence: medium
+    source_url: "https://archive.org/metadata/lepeintregraveur02delt"
+    pd: yes
+    note: "Champ creator Internet Archive (Delteil, Loys, 1869-1927) ; date non recoupée avec une autorité hors IA (2026-12-14). Volume : Le peintre-graveur illustré, t. 2 (Meryon, 1907). Voir delteil-meryon-aic.md."
+
+  - name: "Meryon, Charles (1821-1868)"
+    death_year: 1868
+    identity_confidence: medium
+    source_url: "https://www.artic.edu/artworks/20"
+    pd: yes
+    note: "Sujet du volume (estampes), non auteur du texte. Dates d'après le champ artist_display des fiches AIC (« French, 1821-1868 », lu dans le dump AIC) ; non recoupées avec une autorité."

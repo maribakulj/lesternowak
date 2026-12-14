@@ -1,0 +1,26 @@
+# Inventaire gravure : volumes de catalogues raisonnés d'estampes (Internet Archive).
+# Consultations du 2026-12-14. Aucun texte versionné ; les URL pointent vers les sources.
+# Preuves de droits : docs/sources/rights/delteil-meryon-aic.md. Ce n'est pas un avis juridique.
+
+volumes:
+  - id: delteil-1907-meryon
+    platform: internet_archive
+    title: "Le peintre-graveur illustré (XIXe et XXe siècles), t. 2 : Charles Meryon"
+    creator: "Delteil, Loÿs (1869-1927)"
+    date: "1907"
+    date_note: "page de titre (vue 13) : 1907 ; métadonnée Internet Archive : 1906"
+    type: print_catalogue
+    language: fre
+    url: "https://archive.org/details/lepeintregraveur02delt"
+    djvu_url: "https://archive.org/download/lepeintregraveur02delt/lepeintregraveur02delt_djvu.xml"
+    evidence_url: "https://archive.org/metadata/lepeintregraveur02delt"
+    text_license_or_status: public_domain_by_author_death
+    pd_status: yes
+    pd_basis: >-
+      décès de Loÿs Delteil en 1927 (champ `creator` Internet Archive : « Delteil, Loys,
+      1869-1927 », date non recoupée avec une autorité hors IA) : plus de 70 ans révolus au
+      1er janvier 2026. Internet Archive ne porte ni licenseurl ni possible-copyright-status ;
+      la décision vient de la date de décès, pas de l'IA. Volume sans autre auteur nommé (la
+      préface de Félix Bracquemond, vue 12, est un hommage cité ; Bracquemond † 1914).
+    image_source: "estampes de Meryon (†1868) : Art Institute of Chicago, drapeau is_public_domain"
+    checked_at: 2026-12-14

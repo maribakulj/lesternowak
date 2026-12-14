@@ -1,0 +1,276 @@
+"""Gravure : catalogue_display AIC, résolution E0 des estampes, voie ia_djvu_numbered (hors ligne).
+
+Fixtures : objets AIC réduits (champs de l'API, données CC0 ; l'objet 900001 et 900002 sont
+synthétiques) et un djvu.xml construit à la volée avec quelques lignes de Delteil, t. 2 (1907,
+domaine public) ; aucun accès réseau.
+"""
+
+import bz2
+import io
+import json
+import tarfile
+from pathlib import Path
+from xml.sax.saxutils import escape
+
+from lesternowak import export, review
+from lesternowak import ia_djvu as ia
+from lesternowak import ia_numbered as nb
+from lesternowak import referentials as rf
+from lesternowak.models import ArtworkRef, Link, LinkStatus, Span
+
+ROOT = Path(__file__).resolve().parents[1]
+CFG_PATH = ROOT / "config/catalogues/delteil-1907-meryon.yaml"
+AIC = json.loads((ROOT / "tests/fixtures/aic/meryon_objects.json").read_text("utf-8"))
+META = {
+    "metadata": {"title": "Le peintre-graveur illustré", "creator": ["Delteil, Loys, 1869-1927"]}
+}
+
+
+def refs() -> list[rf.ReferenceArtwork]:
+    return [rf.aic_to_ref(o, "2026-12-14T00:00:00+00:00") for o in AIC]
+
+
+# --- catalogue_display -------------------------------------------------------------------------
+
+
+def test_parse_catalogue_display_separates_catalogue_number_and_state():
+    html = (
+        "<p>Burty 45</p><p>Delteil &amp; Wright 31 VI/IX</p><p>Delteil 31 VI/IX</p>"
+        "<p>Bartsch XV.22.1</p><p>Delteil 1748 I/III</p><p>texte libre sans numero</p>"
+    )
+    got = [(c["catalogue"], c["number"], c["state"]) for c in rf.parse_catalogue_display(html)]
+    assert ("Delteil", "31", "VI/IX") in got
+    assert ("Delteil & Wright", "31", "VI/IX") in got  # autre ouvrage : nom distinct
+    assert ("Bartsch", "XV.22.1", "") in got
+    assert ("Delteil", "1748", "I/III") in got
+    assert ("Burty", "45", "") in got
+    assert len(got) == 5  # la ligne sans numéro est ignorée
+
+
+def test_aic_image_only_when_public_domain():
+    pd, non_pd = refs()[0], refs()[3]
+    assert pd.image_url.endswith("/img-7711/full/843,/0/default.jpg") and pd.image_license == "cc0"
+    assert non_pd.image_url == "" and non_pd.image_license == "unknown"
+    assert pd.collection_url == "https://www.artic.edu/artworks/7711"
+    assert pd.object_type == "Print" and "Delteil 31" in pd.catalogue_display
+
+
+# --- résolution E0 -----------------------------------------------------------------------------
+
+
+def test_resolve_print_unique_ambiguous_none():
+    r = rf.resolve_print("Delteil", "Meryon", "53", refs())
+    assert r["status"] == "resolved" and r["candidates"] == ["aic:63846"]
+    assert r["states"]["aic:63846"] == ["V/VI"]  # l'état n'est pas dans la clé
+    r = rf.resolve_print("Delteil", "Meryon", "31", refs())
+    assert r["status"] == "ambiguous" and set(r["candidates"]) == {"aic:7711", "aic:53925"}
+    r = rf.resolve_print("Delteil", "Meryon", "99", refs())
+    assert r["status"] == "unresolved" and r["candidates"] == []
+
+
+def test_resolve_print_requires_artist_and_exact_catalogue():
+    # « Delteil 32 » existe, mais pour un autre artiste : aucune résolution
+    assert rf.resolve_print("Delteil", "Meryon", "32", refs())["status"] == "unresolved"
+    # « Delteil & Wright 31 » n'est jamais pris pour « Delteil 31 » : numéro 22 absent ici
+    only_wright = [
+        rf.aic_to_ref({**AIC[0], "catalogue_display": "<p>Delteil & Wright 40 I/I</p>"}, "")
+    ]
+    assert rf.resolve_print("Delteil", "Meryon", "40", only_wright)["status"] == "unresolved"
+
+
+def test_iter_aic_dump_streams_and_filters(tmp_path):
+    p = tmp_path / "dump.tar.bz2"
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w") as t:
+        for o in AIC:
+            raw = json.dumps(o).encode()
+            ti = tarfile.TarInfo(f"artic-api-data/json/artworks/{o['id']}.json")
+            ti.size = len(raw)
+            t.addfile(ti, io.BytesIO(raw))
+        ti = tarfile.TarInfo("artic-api-data/json/agents/1.json")
+        ti.size = 2
+        t.addfile(ti, io.BytesIO(b"{}"))
+    p.write_bytes(bz2.compress(buf.getvalue()))
+    got = list(rf.iter_aic_dump(p, (b"Meryon", b"Delteil")))
+    assert {o["id"] for o in got} == {7711, 53925, 63846, 900001}
+    stats = rf.build_aic("Delteil", "Meryon", cache_dir=tmp_path / "ref", dump=p)
+    assert stats["fetched"] == 4 and stats["requests"] == 0 and stats["with_image"] == 3
+    assert (tmp_path / "ref" / "aic-meryon.jsonl").exists()
+
+
+# --- segmentation ------------------------------------------------------------------------------
+
+PAGES = [
+    [  # vue 1 : notices 31, 32 puis trou (33 absent), 35 ; « IIe SECTION » ferme la notice
+        ["31. — LA POMPE NOTRE-DAME"],
+        ["(L. cuivre 0,252 millim. H. 0,172)"],
+        ["(Cat. Ph. Burty, n° 45 — 6 états décrits)."],
+        ["Etat. A l'eau-forte pure, avant toute lettre et avant de nombreux travaux, dans l'eau."],
+        ["— Plus avancé, mais non terminé ; le cuivre est réduit. Les travaux dans l'eau vont."],
+        ["VENTES : Soleil (1872), 4e état, 61 fr. ; Niel (1873), 2e état, 146 fr."],
+        ["M. Macgeorge possède trois dessins de Meryon, représentant la Pompe Notre-Dame."],
+        ["32. — LA PETITE POMPE"],
+        ["(H. cuivre, 0,108 millim. L. 0,080)"],
+        ["Cette eau-forte a été exposée deux fois au Salon, mais l'estampe reste très rare."],
+        ["l/' 34."],
+        ["- L'ABSIDE DE NOTRE-DAME"],
+        ["(L. 0,289 millim. H. 0,150)"],
+        ["Texte de la notice dont le numéro précède un trou de la numérotation, assez long."],
+        ["35. -^ L'ESPERANCE"],
+        ["Vers destinés à accompagner le pont-au-change, gravés dans la marge de la planche."],
+        ["IIe SECTION"],
+        ["VUES DIVERSES"],
+        ["Texte de section qui ne doit être rattaché à aucune notice, même assez long."],
+    ],
+    [  # vue 2 : 12 hors séquence (rejeté) après 36 ; 17-A suffixe
+        ["36. — LA MORGUE"],
+        ["Les corps sont exposés sur les dalles de la morgue, d'après la gravure de Meryon."],
+        ["12. — NOUVEAU TITRE HORS SEQUENCE"],
+        ["Ce texte suit un en-tête hors séquence et ne doit pas aller à la notice 36."],
+        ["37-A. — CHARLES MERYON, par F. BRACQUEMOND"],
+        ["Portrait de Meryon gravé par Bracquemond, tirage à petit nombre d'épreuves."],
+    ],
+]
+
+
+def djvu_xml(pages: list[list[list[str]]]) -> bytes:
+    out = ['<?xml version="1.0" encoding="UTF-8"?><DjVuXML><BODY>']
+    for page in pages:
+        out.append('<OBJECT width="1000" height="1500"><HIDDENTEXT><PAGECOLUMN><REGION>')
+        y = 60
+        for para in page:
+            out.append("<PARAGRAPH>")
+            for line in para:
+                out.append("<LINE>")
+                x = 50
+                for w in line.split():
+                    out.append(
+                        f'<WORD coords="{x},{y + 30},{x + 8 * len(w)},{y}">{escape(w)}</WORD>'
+                    )
+                    x += 8 * len(w) + 10
+                out.append("</LINE>")
+                y += 40
+            out.append("</PARAGRAPH>")
+            y += 20
+        out.append("</REGION></PAGECOLUMN></HIDDENTEXT></OBJECT>")
+    out.append("</BODY></DjVuXML>")
+    return "".join(out).encode()
+
+
+def cfg() -> nb.NumberedConfig:
+    c = nb.load_numbered_config(CFG_PATH)
+    c.first_page, c.last_page, c.first_number = 1, 2, 31
+    return c
+
+
+def test_sequence_validation_gap_suffix_and_rejected_header():
+    pages = ia.parse_djvu(djvu_xml(PAGES))
+    entries, rejected = nb.segment_numbered(pages, cfg())
+    assert [e.label for e in entries] == ["31", "32", "34", "35", "36", "37-A"]
+    assert nb.missing_numbers(entries) == [33]
+    assert [e.followed_by_gap for e in entries][:3] == [False, True, False]  # 32 -> 34
+    assert [r["number"] for r in rejected] == [12]
+    assert entries[4].rejected_after  # 36 : en-tête hors séquence derrière lui
+    assert entries[2].title == "L'ABSIDE DE NOTRE-DAME"  # numéro seul + titre au bloc suivant
+    assert entries[3].title == "-^ L'ESPERANCE"[3:] or "ESPERANCE" in entries[3].title
+    # texte de section écarté : aucune notice ne contient « section » ni le texte hors séquence
+    allbody = " ".join(pages[pi].text[b.start : b.end] for e in entries for pi, _, b in e.body)
+    assert "VUES DIVERSES" not in allbody and "ne doit pas aller" not in allbody
+    for e in entries:  # offsets exacts du numéro et du titre
+        assert pages[e.page].text[e.num_span[0] : e.num_span[1]].startswith(str(e.number))
+
+
+def test_block_classification():
+    c = cfg()
+    assert nb.classify_blocks(c, "VENTES : Soleil (1872), 4e état", False) == "sales"
+    assert nb.classify_blocks(c, "Etat. A l'eau-forte pure, avant toute lettre", False) == "state"
+    assert nb.classify_blocks(c, "— Plus avancé, mais non terminé ; le cuivre", False) == "state"
+    assert nb.classify_blocks(c, "(H. cuivre, 0,108 millim. L. 0,080)", True) == "header"
+    assert nb.classify_blocks(c, "M. Macgeorge possède trois dessins de Meryon.", False) == (
+        "commentary"
+    )
+
+
+# --- volume de bout en bout (hors ligne) -------------------------------------------------------
+
+
+def build(tmp_path, refs_):
+    body = djvu_xml(PAGES)
+
+    def opener(url, headers):
+        return 200, {}, body if url.endswith("_djvu.xml") else json.dumps(META).encode()
+
+    client = ia.IAClient(tmp_path / "cache", opener=opener, sleep=lambda s: None)
+    out = tmp_path / "slice"
+    return nb.build_numbered_volume(cfg(), client, out, root=ROOT, refs=refs_), out
+
+
+def test_build_volume_links_resolution_and_image_rights(tmp_path):
+    rep, out = build(tmp_path, refs())
+    assert rep["notices"] == 6 and rep["missing_numbers"] == [33]
+    arts = {a.catalogue_number: a for a in export.read_jsonl(out / "artworks.jsonl", ArtworkRef)}
+    assert arts["31"].resolution.status == "ambiguous"  # 2 objets AIC : tous gardés, aucun choisi
+    assert {e["ref_id"] for e in arts["31"].external_ids} == {"aic:7711", "aic:53925"}
+    assert arts["35"].resolution.status == "resolved"  # un seul objet, mais non domaine public
+    assert arts["32"].resolution.status == "unresolved"  # Rembrandt « Delteil 32 » refusé
+    assert arts["36"].resolution.reason.startswith("[numérotation suspecte]")
+    spans = {s.id: s for s in export.read_jsonl(out / "spans.jsonl", Span)}
+    links = export.read_jsonl(out / "links.jsonl", Link)
+    by_art = {}
+    for lk in links:
+        by_art.setdefault(lk.artwork_id, []).append(lk)
+    # notice 32 suivie d'un trou : liens unresolved ; notice 31 : proposés (états, commentaire)
+    assert {lk.status for lk in by_art[arts["32"].id]} == {LinkStatus.unresolved}
+    l31 = by_art[arts["31"].id]
+    assert l31 and {lk.status for lk in l31} == {LinkStatus.machine_proposed}
+    kinds = {spans[lk.span_id].section_label.split(" · ")[1] for lk in l31}
+    assert kinds == {"state", "commentary"}  # en-tête et ventes conservés mais non liés
+    assert any(s.section_label.endswith("sales") for s in spans.values())
+
+    # droits d'image : unknown tant que l'objet AIC n'est ni unique ni domaine public
+    def img(lk):
+        return {r.decision.value for r in lk.rights if r.asset == "images"}
+
+    assert img(l31[0]) == {"unknown"}  # ambigu
+    assert img(by_art[arts["35"].id][0]) == {"unknown"}  # unique mais non PD
+    # texte exact : chaque passage est un extrait de la page
+    pages = ia.parse_djvu(djvu_xml(PAGES))
+    for sp in spans.values():
+        pg = next(i for i, p in enumerate(pages) if sp.text in p.text)
+        assert pages[pg].text[sp.char_start : sp.char_end] == sp.text
+
+
+def test_unique_public_domain_gets_image_and_pilot_item(tmp_path):
+    only53 = [r for r in refs() if r.external_id == "63846"]
+    pages = [
+        [
+            *PAGES[0][:0],
+            ["53. — L'ANCIEN LOUVRE, d'après une peinture de ZEEMAN"],
+            ["Etat. A l'eau-forte pure, avant le ciel, avant le T. C. et de nombreux travaux."],
+            ["Collection de M. Gerbeau, épreuve avec la mention manuscrite, très belle."],
+        ]
+    ]
+    body = djvu_xml(pages)
+
+    def opener(url, headers):
+        return 200, {}, body if url.endswith("_djvu.xml") else json.dumps(META).encode()
+
+    c = cfg()
+    c.first_page, c.last_page, c.first_number = 1, 1, 53
+    client = ia.IAClient(tmp_path / "cache", opener=opener, sleep=lambda s: None)
+    out = tmp_path / "s"
+    rep = nb.build_numbered_volume(c, client, out, root=ROOT, refs=only53)
+    assert rep["resolution_E0"] == {"resolved": 1} and rep["resolved_with_pd_image"] == 1
+    items = review.ADAPTERS["ia-numbered"](out)
+    kinds = sorted(i.kind for i in items)
+    assert kinds == ["identity", "passage_link", "passage_link"]
+    it = next(i for i in items if i.kind == "identity")
+    assert it.artwork.catalogue_number == "Delteil 53"
+    assert it.artwork.collection_url == "https://www.artic.edu/artworks/63846"
+    assert it.artwork.image_display_allowed and it.artwork.image_url.startswith(
+        "https://www.artic.edu/iiif/2/9a6183e2"
+    )
+    assert all(i.passage.text and i.source.url.startswith("https://archive.org/") for i in items)
+    # les décisions d'image portent l'URL des conditions AIC
+    lk = export.read_jsonl(out / "links.jsonl", Link)[0]
+    assert {r.evidence_url for r in lk.rights if r.asset == "images"} == {nb.AIC_TERMS}
