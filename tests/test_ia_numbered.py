@@ -213,7 +213,9 @@ def test_build_volume_links_resolution_and_image_rights(tmp_path):
     assert {e["ref_id"] for e in arts["31"].external_ids} == {"aic:7711", "aic:53925"}
     assert arts["35"].resolution.status == "resolved"  # un seul objet, mais non domaine public
     assert arts["32"].resolution.status == "unresolved"  # Rembrandt « Delteil 32 » refusé
-    assert arts["36"].resolution.reason.startswith("[numérotation suspecte]")
+    a36 = next(a for a in arts.values() if "(36?)" in (a.local_label or ""))
+    assert a36.resolution.reason.startswith("[numérotation suspecte]")
+    assert a36.catalogue_number == "" and "numbering_suspect" in a36.flags
     spans = {s.id: s for s in export.read_jsonl(out / "spans.jsonl", Span)}
     links = export.read_jsonl(out / "links.jsonl", Link)
     by_art = {}
@@ -274,3 +276,144 @@ def test_unique_public_domain_gets_image_and_pilot_item(tmp_path):
     # les décisions d'image portent l'URL des conditions AIC
     lk = export.read_jsonl(out / "links.jsonl", Link)[0]
     assert {r.evidence_url for r in lk.rights if r.asset == "images"} == {nb.AIC_TERMS}
+
+
+# --- numéros douteux, notices doubles, aveugle, qualité OCR ------------------------------------
+
+
+def build_pages(tmp_path, pages, first, last, refs_):
+    body = djvu_xml(pages)
+
+    def opener(url, headers):
+        return 200, {}, body if url.endswith("_djvu.xml") else json.dumps(META).encode()
+
+    c = cfg()
+    c.first_page, c.last_page, c.first_number = 1, len(pages), first
+    client = ia.IAClient(tmp_path / "cache", opener=opener, sleep=lambda s: None)
+    out = tmp_path / "s"
+    return nb.build_numbered_volume(c, client, out, root=ROOT, refs=refs_), out
+
+
+def test_duplicate_number_makes_both_notices_suspect_without_asserted_number(tmp_path):
+    long_txt = "Texte de commentaire assez long pour devenir un passage de la notice courante."
+    pages = [
+        [
+            ["61. — LE PONT"],
+            [long_txt],
+            ["63. — PLAN DU COMBAT DE SINOPE"],  # en réalité la notice 62, lue « 63 »
+            [long_txt + " Sinope."],
+            ["63. — COUVERTURE DU VOYAGE A LA NOUVELLE-ZELANDE"],  # la vraie 63
+            [long_txt + " Zelande."],
+            ["64. — LE SUIVANT"],
+            [long_txt + " Suivant."],
+        ]
+    ]
+    rep, out = build_pages(tmp_path, pages, 61, 64, refs())
+    arts = export.read_jsonl(out / "artworks.jsonl", ArtworkRef)
+    assert rep["notices"] == 4 and rep["notices_numbering_suspect"] == 2
+    assert rep["numbering_suspect_numbers"] == [63]
+    assert rep["missing_numbers"] == [62]
+    assert [e["title"] for e in rep["numbering_suspect_entries"]] == [
+        "PLAN DU COMBAT DE SINOPE",
+        "COUVERTURE DU VOYAGE A LA NOUVELLE-ZELANDE",
+    ]
+    sus = [a for a in arts if "numbering_suspect" in a.flags]
+    assert len(sus) == 2 and len({a.id for a in arts}) == 4
+    for a in sus:
+        assert a.catalogue_number == "" and "catalogue_number_not_asserted" in a.flags
+        assert a.resolution.status == "unresolved" and a.external_ids == []
+        num = next(x for x in a.local_attributes if x["kind"].startswith("catalogue_number"))
+        assert num["kind"] == "catalogue_number_unreliable" and num["value"]["number"] is None
+    links = export.read_jsonl(out / "links.jsonl", Link)
+    by_art = {a.id: [lk for lk in links if lk.artwork_id == a.id] for a in sus}
+    assert all(v and {lk.status for lk in v} == {LinkStatus.unresolved} for v in by_art.values())
+    assert rep["resolution_E0"].get("resolved", 0) == 0
+
+
+def test_double_and_suffixed_notices_never_resolved_and_key_not_concatenated(tmp_path):
+    long_txt = "Texte de commentaire assez long pour devenir un passage de la notice courante."
+    pages = [
+        [
+            ["17. — LE PONT"],
+            [long_txt],
+            ["17-A. — LE PONT, VARIANTE"],
+            [long_txt + " A."],
+            ["18-19. — LES DEUX PIECES"],
+            [long_txt + " Double."],
+        ]
+    ]
+    synthetic = [r for r in refs() if r.external_id == "900001"]
+    # même si le référentiel contenait « 1819 » ou « 17A », la notice n'est pas résolue
+    for r in synthetic:
+        r.other_numbers = [
+            rf.OtherNumber(scheme="Delteil", value="1819", state="", source="test"),
+            rf.OtherNumber(scheme="Delteil", value="17A", state="", source="test"),
+        ]
+    rep, out = build_pages(tmp_path, pages, 17, 19, synthetic)
+    arts = {a.catalogue_number: a for a in export.read_jsonl(out / "artworks.jsonl", ArtworkRef)}
+    for label in ("17-A", "18-19"):
+        assert arts[label].resolution.status == "unresolved"
+        assert arts[label].resolution.reason.startswith("[notice double ou suffixée]")
+        assert arts[label].external_ids == []
+    assert rep["resolution_E0"].get("resolved", 0) == 0
+
+
+def test_blind_item_exposes_neither_proposal_nor_hints(tmp_path):
+    only53 = [r for r in refs() if r.external_id == "63846"]
+    pages = [
+        [
+            ["53. — L'ANCIEN LOUVRE, d'après une peinture de ZEEMAN"],
+            ["Etat. A l'eau-forte pure, avant le ciel, avant le T. C. et de nombreux travaux."],
+            ["Collection de M. Gerbeau, épreuve avec la mention manuscrite, très belle."],
+        ]
+    ]
+    _, out = build_pages(tmp_path, pages, 53, 53, only53)
+    items = review.ADAPTERS["ia-numbered"](out)
+    assert {i.kind for i in items} == {"identity", "passage_link"}
+    assert all("aic:63846" in json.dumps(i.model_dump(mode="json")) for i in items)  # sanity
+    queue = review.build_queue(items, 1.0, 1)
+    assert queue and all(i.blind and i.proposal is None for i in queue)
+    ident_title = next(i for i in items if i.kind == "identity").artwork.title
+    assert " = " in ident_title
+    for i in queue:
+        blob = json.dumps(i.model_dump(mode="json"), ensure_ascii=False)
+        for forbidden in ("aic:", "63846", "artic.edu", "aic_ref_id", "aic_candidates"):
+            assert forbidden not in blob, (i.kind, forbidden)
+        assert "resolution" not in i.artwork.other_ids
+        assert i.artwork.image_url is None and not i.artwork.image_display_allowed
+        assert i.artwork.collection_url is None
+        if i.kind == "identity":
+            assert " = " not in i.artwork.title and i.artwork.title == ident_title.split(" = ")[0]
+
+
+def test_unreadable_ocr_fragment_kept_with_flag_but_not_linked(tmp_path):
+    junk = ",'S^.'Z(emanficitr. iralic tr de' leon de VyI de^ottredani"
+    good = "Meryon grava cette planche d'après un croquis fait pendant son voyage en Océanie."
+    pages = [[["13. — LA PLANCHE"], [good], [junk], ["Sans signature (1850), 2e état."]]]
+    _, out = build_pages(tmp_path, pages, 13, 13, refs())
+    spans = {s.text: s for s in export.read_jsonl(out / "spans.jsonl", Span)}
+    assert spans[junk].quality_flag is not None  # gardé, signalé
+    assert spans[good].quality_flag is None
+    linked = {s.id for s in spans.values()} & {
+        lk.span_id for lk in export.read_jsonl(out / "links.jsonl", Link)
+    }
+    assert spans[junk].id not in linked and spans[good].id in linked
+    assert nb.token_plausibility(good) > 0.9 and nb.token_plausibility(junk) < 0.55
+
+
+def test_iter_aic_dump_finds_escaped_accented_artist(tmp_path):
+    obj = {"id": 1, "artist_title": "Léon Bonnat", "catalogue_display": "<p>Delteil 3</p>"}
+    p = tmp_path / "d.tar.bz2"
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w") as t:
+        for name, raw in (
+            ("a/json/artworks/1.json", json.dumps(obj, ensure_ascii=True).encode()),
+            ("a/json/artworks/2.json", json.dumps({**obj, "id": 2}, ensure_ascii=False).encode()),
+        ):
+            ti = tarfile.TarInfo(name)
+            ti.size = len(raw)
+            t.addfile(ti, io.BytesIO(raw))
+    p.write_bytes(bz2.compress(buf.getvalue()))
+    assert b"L\\u00e9on" in json.dumps(obj, ensure_ascii=True).encode()
+    got = list(rf.iter_aic_dump(p, ("Léon".encode(), b"Delteil")))
+    assert {o["id"] for o in got} == {1, 2}

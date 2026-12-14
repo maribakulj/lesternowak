@@ -100,6 +100,8 @@ class NumberedConfig:
     first_number: int = 1  # numéro attendu de la première notice (borne la séquence)
     min_chars: int = 25
     min_letter_share: float = 0.55
+    min_plausible_share: float = 0.55  # part de jetons plausibles (voir `token_plausibility`)
+    max_symbol_share: float = 0.04  # part de symboles d'OCR parasite (^ * ■ © | ~ ...)
     short_block: int = 40
     raw: dict = field(default_factory=dict)
 
@@ -137,6 +139,8 @@ def load_numbered_config(path: Path) -> NumberedConfig:
         first_number=int(sg.get("first_number", 1)),
         min_chars=int(sg.get("min_chars", 25)),
         min_letter_share=float(sg.get("min_letter_share", 0.55)),
+        min_plausible_share=float(sg.get("min_plausible_share", 0.55)),
+        max_symbol_share=float(sg.get("max_symbol_share", 0.04)),
         short_block=int(sg.get("short_block", 40)),
         raw=d,
     )
@@ -161,6 +165,11 @@ class Entry:
     body: list[tuple[int, int, Block]] = field(default_factory=list)  # page, bloc, bloc
     followed_by_gap: bool = False
     rejected_after: bool = False  # un en-tête hors séquence suit : numéro suspect
+    duplicate: bool = False  # numéro lu deux fois de suite : lequel est vrai est indécidable
+
+    @property
+    def suspect(self) -> bool:
+        return self.rejected_after or self.duplicate
 
 
 def _upper_share(s: str, n: int = 8) -> float:
@@ -231,7 +240,12 @@ def segment_numbered(pages: list[AltoPage], cfg: NumberedConfig) -> tuple[list[E
                 last = entries[-1].number_end if entries else cfg.first_number - 1
                 # « 17-A » : après la notice 17 ; sinon strictement croissant, écart borné
                 ok = last <= n <= last + cfg.max_gap if sfx else last < n <= last + cfg.max_gap
-                if ok and (n, sfx) not in seen:
+                # numéro identique à celui de la notice précédente (« 63 » lu deux fois) : l'OCR a
+                # mal lu l'un des deux (ex. la 62 lue « 63 »). Aucun des deux n'est affirmé : les
+                # deux notices sont ouvertes et marquées suspectes (numéro non exporté, liens
+                # `unresolved`), au lieu de garder la première et de jeter la seconde.
+                dup = bool(entries) and not sfx and not entries[-1].suffix and n == last
+                if (ok and (n, sfx) not in seen) or dup:
                     seen.add((n, sfx))
                     tp = pi
                     n2 = cand["number_end"]
@@ -248,6 +262,12 @@ def segment_numbered(pages: list[AltoPage], cfg: NumberedConfig) -> tuple[list[E
                         cand["title_span"],
                         cand["title"],
                     )
+                    if dup:
+                        cur.duplicate = True
+                        entries[-1].duplicate = True
+                        rejected.append(
+                            {"view": pi + 1, "text": head[:80], "number": n, "duplicate": True}
+                        )
                     entries.append(cur)
                     between = False
                     skip_next_block = bool(cand.get("title_in_next_block"))
@@ -271,6 +291,11 @@ def segment_numbered(pages: list[AltoPage], cfg: NumberedConfig) -> tuple[list[E
     return entries, rejected
 
 
+def suspect_numbers(entries: list[Entry]) -> list[int]:
+    """Numéros imprimés portés par une notice suspecte (doublon ou en-tête hors séquence)."""
+    return sorted({n for e in entries if e.suspect for n in range(e.number, e.number_end + 1)})
+
+
 def missing_numbers(entries: list[Entry]) -> list[int]:
     got = {n for e in entries for n in range(e.number, e.number_end + 1)}
     return [n for n in range(entries[0].number, entries[-1].number + 1) if n not in got]
@@ -291,6 +316,53 @@ def classify_blocks(cfg: NumberedConfig, text: str, leading: bool) -> str:
 def letter_share(s: str) -> float:
     chars = [c for c in s if not c.isspace()]
     return sum(c.isalpha() for c in chars) / len(chars) if chars else 0.0
+
+
+_VOWELS = set("aeiouyàâäéèêëîïôöùûüœæ")
+_WORD = re.compile(r"[a-zà-ÿœæ]+(?:['’-][a-zà-ÿœæ]+)*", re.I)
+_NUMERIC = re.compile(r"\d+[a-z°]{0,3}\.?|[IVXLC]+[eE]?|[ivxlc]+", re.I)
+_SYMBOLS = set("^*■<>©|\\&~=@£¥§{}")
+
+
+def token_plausibility(s: str) -> float:
+    """Part des jetons qui ressemblent à un mot ou à un nombre (heuristique, sans dictionnaire) :
+    lettres seules (apostrophes et traits d'union internes admis), au moins une voyelle, pas de
+    suite de 5 consonnes, pas de majuscule au milieu d'un mot ; nombres et chiffres romains admis.
+    Mesure la lisibilité de l'OCR, jamais le sens."""
+    good = n = 0
+    for tok in s.split():
+        core = tok.strip(".,;:!?()[]«»\"'’—–-_*")
+        if not core:
+            continue
+        n += 1
+        if _NUMERIC.fullmatch(core):
+            good += 1
+            continue
+        if not _WORD.fullmatch(core):
+            continue
+        w = re.sub(r"['’-]", "", core)
+        if len(w) >= 2 and not any(c in _VOWELS for c in w.lower()):
+            continue
+        if re.search(r"[^aeiouyà-ÿœæ]{5,}", w, re.I) or re.search(r"[a-zà-ÿ][A-ZÀ-Þ]", w):
+            continue
+        good += 1
+    return good / n if n else 0.0
+
+
+def symbol_share(s: str) -> float:
+    chars = [c for c in s if not c.isspace()]
+    return sum(c in _SYMBOLS for c in chars) / len(chars) if chars else 0.0
+
+
+def text_quality(cfg: NumberedConfig, s: str) -> str | None:
+    """Drapeau de lisibilité OCR (le passage est gardé tel quel, mais jamais lié) ou None."""
+    if letter_share(s) < cfg.min_letter_share:
+        return "low_letter_share"
+    if token_plausibility(s) < cfg.min_plausible_share:
+        return "implausible_tokens"
+    if symbol_share(s) > cfg.max_symbol_share:
+        return "symbol_noise"
+    return None
 
 
 # --- droits d'image (AIC) ----------------------------------------------------------------------
@@ -386,17 +458,27 @@ def build_numbered_volume(
     res_status: Counter[str] = Counter()
     notice_links: dict[str, list[tuple[Span, str]]] = {}
     for e in entries:
-        local_id = f"{cfg.id}#{e.label}"
+        # notice suspecte : le numéro lu n'est affirmé ni comme numéro de catalogue ni comme clé
+        local_id = f"{cfg.id}#{e.label}" + (f"?{e.ordinal}" if e.suspect else "")
         a_id = "loc_" + _sha(local_id)[:12]
         ln_txt = pages[e.page].text
         attrs = [
             {
-                "kind": "catalogue_number",
+                "kind": "catalogue_number_unreliable" if e.suspect else "catalogue_number",
                 "asset_id": aid[e.page],
                 "char_start": e.num_span[0],
                 "char_end": e.num_span[1],
                 "text": ln_txt[e.num_span[0] : e.num_span[1]],
-                "value": {"catalogue": cfg.catalogue, "number": e.number, "suffix": e.suffix},
+                "value": (
+                    {
+                        "catalogue": cfg.catalogue,
+                        "number": None,
+                        "read_as": e.number,
+                        "reliable": False,
+                    }
+                    if e.suspect
+                    else {"catalogue": cfg.catalogue, "number": e.number, "suffix": e.suffix}
+                ),
             },
             {
                 "kind": "title",
@@ -409,29 +491,45 @@ def build_numbered_volume(
         ]
         art = ArtworkRef(
             id=a_id,
-            catalogue_number=e.label,
+            catalogue_number="" if e.suspect else e.label,
             artwork_local_id=local_id,
-            local_label=f"{e.label}. — {e.title}",
+            local_label=f"({e.label}?) — {e.title}" if e.suspect else f"{e.label}. — {e.title}",
             artist_heading=cfg.artist_heading or None,
             title=e.title,
             local_attributes=attrs,
             flags=(["followed_by_numbering_gap"] if e.followed_by_gap else [])
-            + (["numbering_suspect"] if e.rejected_after else []),
+            + (["numbering_suspect"] if e.suspect else [])
+            + (["duplicate_number"] if e.duplicate else [])
+            + (["catalogue_number_not_asserted"] if e.suspect else []),
         )
-        # résolution E0 : seulement pour un numéro sans suffixe lu (les « N-A » restent à part)
+        # résolution E0 : seulement pour un numéro simple, sans suffixe ni suspicion
         cand_refs: list[ReferenceArtwork] = []
         if refs is None or not cfg.referential:
             art.resolution = Resolution(
                 status="unresolved", reason="[sans référentiel] aucun référentiel chargé"
             )
-        elif e.rejected_after:
+        elif e.suffix or e.number_end != e.number:
+            # « 17-A », « 88-89 » : jamais résolues automatiquement (la clé numérique perdrait la
+            # forme imprimée : « 88-89 » -> « 8889 », « 17-A » -> « 17A »)
             art.resolution = Resolution(
                 status="unresolved",
-                reason="[numérotation suspecte] un en-tête hors séquence suit cette notice ; "
-                "le numéro n'est pas utilisé pour la résolution",
+                reason="[notice double ou suffixée] « "
+                + e.label
+                + " » n'est pas résolue automatiquement (clé E0 numérique non applicable)",
+            )
+        elif e.suspect:
+            why = (
+                "numéro lu deux fois de suite (l'un des deux est mal lu)"
+                if e.duplicate
+                else "un en-tête hors séquence suit cette notice"
+            )
+            art.resolution = Resolution(
+                status="unresolved",
+                reason=f"[numérotation suspecte] {why} ; le numéro n'est pas utilisé pour la "
+                "résolution",
             )
         else:
-            r = resolve_print(cfg.catalogue, cfg.artist_token, e.label.replace("-", ""), refs)
+            r = resolve_print(cfg.catalogue, cfg.artist_token, e.label, refs)
             by_id = {x.ref_id: x for x in refs}
             cand_refs = [by_id[c] for c in r["candidates"]]
             art.resolution = Resolution(
@@ -488,7 +586,8 @@ def build_numbered_volume(
             kind = classify_blocks(cfg, txt, leading)
             if kind != "header":
                 leading = False
-            low = letter_share(txt) < cfg.min_letter_share
+            qflag = text_quality(cfg, txt)
+            low = qflag is not None
             sid = "spn_" + _sha(f"{aid[pi]}|{blk.start}|{blk.end}|{txt}")[:12]
             spans[sid] = Span(
                 id=sid,
@@ -499,7 +598,7 @@ def build_numbered_volume(
                 char_end=blk.end,
                 text=txt,
                 text_fidelity="ocr_raw",
-                quality_flag="low_letter_share" if low else None,
+                quality_flag=qflag,
                 page_refs=[
                     PageRef(
                         view=pi + 1,
@@ -535,7 +634,7 @@ def build_numbered_volume(
         for sp, kind in notice_links[art.id]:
             expl = (
                 f"E1 : passage ({kind}) de la notice « {art.local_label} » (numéro "
-                f"{cfg.catalogue} validé par la séquence croissante), rattaché par la structure de "
+                f"{cfg.catalogue} lu, séquence croissante), rattaché par la structure de "
                 "notice ; non validé."
             )
             if gap:
@@ -593,6 +692,18 @@ def build_numbered_volume(
         "notices": len(entries),
         "numbers_first_last": [entries[0].number, entries[-1].number] if entries else None,
         "missing_numbers": miss,
+        "numbering_suspect_numbers": suspect_numbers(entries),
+        "numbering_suspect_entries": [
+            {
+                "ordinal": e.ordinal,
+                "view": e.page + 1,
+                "printed_number": e.label,
+                "title": e.title,
+                "duplicate": e.duplicate,
+            }
+            for e in entries
+            if e.suspect
+        ],
         "suffixed_entries": [e.label for e in entries if e.suffix],
         "rejected_headers_out_of_sequence": len(rejected),
         "spans": len(spans),
@@ -602,7 +713,7 @@ def build_numbered_volume(
         "links_proposed": sum(1 for lk in links if lk.status == LinkStatus.machine_proposed),
         "links_unresolved": sum(1 for lk in links if lk.status == LinkStatus.unresolved),
         "notices_followed_by_gap": sum(e.followed_by_gap for e in entries),
-        "notices_numbering_suspect": sum(e.rejected_after for e in entries),
+        "notices_numbering_suspect": sum(e.suspect for e in entries),
         "resolution_E0": dict(res_status),
         "resolved_with_pd_image": n_img,
         "djvu_sha256": djvu.sha256,

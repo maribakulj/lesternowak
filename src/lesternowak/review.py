@@ -553,6 +553,36 @@ def diversity_order(items: list[ReviewItem], seed: int) -> list[ReviewItem]:
     return _round_robin(groups)
 
 
+_PROPOSAL_IDS = ("resolution", "aic_ref_id", "aic_candidates")
+
+
+def blind_view(it: ReviewItem) -> ReviewItem:
+    """Élément présenté à l'aveugle : ni la proposition, ni ses indices. Pour une identité, le
+    titre se limite à l'étiquette locale (avant « = »), sans fiche ni image de l'objet proposé ;
+    pour tout élément, le statut de résolution, l'identifiant et les candidats externes (AIC) sont
+    retirés, ainsi que le lien et l'image de la fiche qui les révéleraient."""
+    art = it.artwork
+    upd: dict = {}
+    extra: dict = {}
+    if it.kind == "identity":
+        upd.update(
+            title=art.title.split(" = ", 1)[0],
+            collection_url=None,
+            image_url=None,
+            image_display_allowed=False,
+        )
+    if any(k in art.other_ids for k in _PROPOSAL_IDS):
+        upd["other_ids"] = {k: v for k, v in art.other_ids.items() if k not in _PROPOSAL_IDS}
+        upd.update(collection_url=None, image_url=None, image_display_allowed=False)
+        # les droits d'image dépendent de la résolution : leur détail la révélerait
+        extra["rights_summary"] = (
+            "détail des droits masqué à l'aveugle (il dépend de la proposition) ; "
+            "voir la fiche d'inventaire du volume"
+        )
+    new_art = art.model_copy(update=upd) if upd else art
+    return it.model_copy(update={"blind": True, "proposal": None, "artwork": new_art, **extra})
+
+
 def build_queue(items: list[ReviewItem], blind_rate: float, seed: int) -> list[ReviewItem]:
     if not 0 <= blind_rate <= 1:
         raise ValueError("blind_rate hors de [0, 1]")
@@ -564,7 +594,7 @@ def build_queue(items: list[ReviewItem], blind_rate: float, seed: int) -> list[R
     out = []
     for it in diversity_order(items, seed):
         if it.item_id in blind_ids:
-            it = it.model_copy(update={"blind": True, "proposal": None})
+            it = blind_view(it)
         out.append(it)
     return out
 

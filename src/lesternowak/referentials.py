@@ -656,13 +656,18 @@ def iter_aic_dump(path: Path, must_contain: tuple[bytes, ...]) -> Iterator[dict]
     le JSON brut contient tous les jetons demandés."""
     import tarfile
 
+    # un jeton accentué peut figurer en UTF-8 brut ou échappé en JSON : chercher les deux formes
+    variants = [
+        (tok, json.dumps(tok.decode("utf-8"), ensure_ascii=True)[1:-1].encode("ascii"))
+        for tok in must_contain
+    ]
     with tarfile.open(path, "r|bz2") as tar:
         for m in tar:
             if not (m.isfile() and "/json/artworks/" in m.name and m.name.endswith(".json")):
                 continue
             fh = tar.extractfile(m)
             raw = fh.read() if fh else b""
-            if all(tok in raw for tok in must_contain):
+            if all(tok in raw or esc in raw for tok, esc in variants):
                 yield json.loads(raw)
 
 

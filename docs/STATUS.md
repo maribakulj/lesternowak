@@ -61,20 +61,23 @@ uv run lesternowak review-serve --queue data/review/queue-all.jsonl --events dat
 
 ## Historique
 
-- Gravure, premier volume (2026-12-14) : Delteil, *Le peintre-graveur illustré*, t. 2 (Meryon, 1907),
-  IA `lepeintregraveur02delt`, config `config/catalogues/delteil-1907-meryon.yaml` (voie
-  `ia_djvu_numbered`, `ia_numbered.py`). 99 notices (n° 1-102 ; manquants 38, 62, 73 ; notices
-  doubles 88-89 et 97-98 ; suffixes 17-A, 74-A), numéros validés par séquence croissante ; une notice
-  suivie d'un trou ou d'un en-tête hors séquence a ses liens `unresolved` (816 liens : 762 proposés,
-  54 unresolved). Référentiel `data/ref/aic-meryon.jsonl` (`ref-build aic`, 275 estampes AIC de Meryon,
-  274 domaine public). Résolution E0 (Delteil, Meryon, numéro) : 26 objets uniques, 59 ambiguës
-  (plusieurs épreuves AIC : tous gardés, aucun choisi, aucune image), 14 sans objet. Images : 26 notices
-  (AIC `is_public_domain`) ; sinon `unknown`. L'API AIC a répondu **403** au client Python (statut
-  consigné, non contourné) : référentiel construit depuis le dump officiel AIC (preuves dans
-  `docs/sources/rights/delteil-meryon-aic.md`). File : `data/review/queue-delteil-meryon.jsonl`
-  (787 éléments, adaptateur `ia-numbered`). Limites : OCR (159 passages à faible part de lettres
-  non liés), numéro mal lu mais monotone non détectable (ex. n° 62 lu « 63 » : détecté par doublon),
-  état AIC (« VI/IX ») non rapproché des états de la notice, date de décès de Delteil non recoupée.
+- Gravure, premier volume (2026-12-14, repris après relecture indépendante) : Delteil, *Le peintre-graveur
+  illustré*, t. 2 (Meryon, 1907), IA `lepeintregraveur02delt`, config
+  `config/catalogues/delteil-1907-meryon.yaml` (voie `ia_djvu_numbered`, `ia_numbered.py`). 100 notices
+  (n° 1-102 ; manquants 38, 62, 73 ; notices doubles 88-89 et 97-98 ; suffixes 17-A, 74-A). Numéro lu
+  deux fois de suite (« 63 » aux vues 147 et 148 : la 62 lue « 63 ») : les **deux** notices sont
+  `numbering_suspect`, sans `catalogue_number` affirmé, liens `unresolved`. Les notices doubles ou
+  suffixées ne sont jamais résolues automatiquement. Fragments OCR illisibles (jetons implausibles ou
+  symboles parasites) : gardés avec `quality_flag`, non liés. 801 liens (746 proposés, 55 unresolved ;
+  avant : 816 / 762 / 54). Référentiel `data/ref/aic-meryon.jsonl` (`ref-build aic`, 275 estampes AIC de
+  Meryon, 274 domaine public). Résolution E0 (Delteil, Meryon, numéro) : 26 objets uniques, 59 ambiguës
+  (tous gardés, aucun choisi, aucune image), 15 sans objet. L'API AIC a répondu **403** : référentiel
+  construit depuis le dump officiel (`docs/sources/rights/delteil-meryon-aic.md`). File
+  `data/review/queue-delteil-meryon.jsonl` : 771 éléments dont 116 à l'aveugle ; un élément aveugle
+  n'expose ni proposition, ni identifiant/candidats/fiche/image AIC, ni détail des droits d'image.
+  Limites : OCR (159 passages à faible part de lettres + 32 à jetons implausibles non liés), numéro mal
+  lu mais monotone et sans doublon non détectable, état AIC non rapproché, date de décès de Delteil non
+  recoupée.
 
 - J2 (L2.1–L2.3, 2026-12-14) : lexique `config/aliases/terracottas.yaml`, `mentions.py`, commande
   `link-mentions --mode b1|b2`. Règles seules ; spaCy non ajouté (matcher regex sur formes explicites,
