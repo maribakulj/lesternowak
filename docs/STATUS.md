@@ -6,7 +6,10 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
 ## Où on en est (2026-12-14)
 
 - **Conteneur renouvelé le 2026-12-14** : `data/` perdu ; seule la tranche Terracottas est
-  régénérée. La file de 5 351 éléments est à reconstruire (≈ 640 requêtes Gallica + Met + IA).
+  régénérée. Reconstruit le jour même : Villot 1875, Villot 1849, Berthomieu (363 requêtes ALTO, aucun
+  403/429 ; texte brut de la passerelle désormais séparé par `\f`), Rococo, Delteil. File
+  `data/review/queue-all.jsonl` : 4 128 éléments dont 619 à l'aveugle. **Met 1926 et Mummy Portraits
+  manquent** : 403 de l'API Met pendant `ref-build met` ; pas de nouvel essai sans accord du porteur.
 
 - **Lots C0–C7 du plan corpus faits**, en exécution autonome. Chiffres : `reports/corpus/2026-11-17.md`.
 - **File de vérification unique** : `data/review/queue-all.jsonl`, 5 351 éléments dont 803 présentés à
