@@ -1,0 +1,41 @@
+# Lexique d'alias des Ancient Terracottas (Getty, CC BY), cats. 1-4.
+# kind : explicit (numéro de catalogue, inventaire) | specific (désigne l'objet) | weak (ambigu :
+# peut viser le personnage mythologique plutôt que la statue).
+# Les plages « cats. N–M » sont résolues par expression régulière vers les œuvres ci-dessous.
+version: 1
+works:
+  - id: getty-13144
+    catalogue_number: 1
+    aliases:
+      - {text: "cat. 1", kind: explicit, source: "numéro de catalogue (cat. 1)"}
+      - {text: "76.AD.11.1", kind: explicit, source: "numéro d'inventaire"}
+      - {text: "seated poet", kind: specific, source: "titre éditeur : Statue of a Seated Poet (Orpheus?)"}
+      - {text: "the poet", kind: specific, source: "relecture porteur à faire"}
+      - {text: "seated figure", kind: specific, source: "relecture porteur à faire"}
+      - {text: "Orpheus", kind: weak, source: "titre éditeur (Orpheus?) ; ambigu : personnage mythologique ; relecture porteur à faire"}
+  - id: getty-13145
+    catalogue_number: 2
+    aliases:
+      - {text: "cat. 2", kind: explicit, source: "numéro de catalogue (cat. 2)"}
+      - {text: "76.AD.11.2", kind: explicit, source: "numéro d'inventaire"}
+      - {text: "Siren A", kind: specific, source: "titre éditeur : Statue of a Standing Siren A"}
+  - id: getty-13146
+    catalogue_number: 3
+    aliases:
+      - {text: "cat. 3", kind: explicit, source: "numéro de catalogue (cat. 3)"}
+      - {text: "76.AD.11.3", kind: explicit, source: "numéro d'inventaire"}
+      - {text: "Siren B", kind: specific, source: "titre éditeur : Statue of a Standing Siren B"}
+  - id: getty-14442
+    catalogue_number: 4
+    aliases:
+      - {text: "cat. 4", kind: explicit, source: "numéro de catalogue (cat. 4)"}
+      - {text: "82.AD.93.12", kind: explicit, source: "numéro d'inventaire"}
+      - {text: "Head of a Man", kind: specific, source: "titre éditeur : Head of a Man"}
+group_aliases:
+  - {text: "the group", artworks: [getty-13144, getty-13145, getty-13146], source: "intitulé de groupe éditeur (cats. 1–3) ; relecture porteur à faire"}
+  - {text: "the statues", artworks: [getty-13144, getty-13145, getty-13146], source: "relecture porteur à faire"}
+  - {text: "these statues", artworks: [getty-13144, getty-13145, getty-13146], source: "relecture porteur à faire"}
+  - {text: "the three statues", artworks: [getty-13144, getty-13145, getty-13146], source: "relecture porteur à faire"}
+  - {text: "the sirens", artworks: [getty-13145, getty-13146], source: "titres éditeur cats. 2-3 ; relecture porteur à faire"}
+  - {text: "the two sirens", artworks: [getty-13145, getty-13146], source: "titres éditeur cats. 2-3 ; relecture porteur à faire"}
+  - {text: "both sirens", artworks: [getty-13145, getty-13146], source: "titres éditeur cats. 2-3 ; relecture porteur à faire"}

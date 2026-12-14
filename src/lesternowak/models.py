@@ -205,6 +205,7 @@ class Link(BaseModel):
     rights: list[RightsDecision]
     run_id: str
     figure_ids: list[str] = Field(default_factory=list)  # figures appelées par le passage (Quire)
+    relation: Relation | None = None  # J2 : about / group ; None pour les liens d'avant J2
 
 
 class Run(BaseModel):

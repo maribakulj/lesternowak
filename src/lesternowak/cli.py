@@ -48,6 +48,12 @@ def build_parser() -> argparse.ArgumentParser:
     im.add_argument("--out", type=Path, required=True)
     im.add_argument("--slice", type=Path, default=Path("data/slice"))
     im.add_argument("--force", action="store_true")
+    lm = sub.add_parser("link-mentions", help="J2 : rattachement par mentions (B1/B2)")
+    lm.add_argument("--slice", type=Path, required=True)
+    lm.add_argument("--lexicon", type=Path, required=True)
+    lm.add_argument("--mode", choices=["b1", "b2"], required=True)
+    lm.add_argument("--out", type=Path, required=True)
+
     rb = sub.add_parser(
         "ref-build", help="construire un référentiel local (data/ref/<source>.jsonl)"
     )
@@ -150,6 +156,29 @@ def cmd_eval(args) -> int:
     dump_json(args.out / "metrics.json", m)
     (args.out / "report.md").write_text(evl.render_report(m), encoding="utf-8")
     print(f"rapport -> {args.out}")
+    return 0
+
+
+def cmd_link_mentions(args) -> int:
+    from collections import Counter
+
+    from lesternowak.export import read_jsonl, write_jsonl
+    from lesternowak.mentions import link_by_mentions, load_lexicon
+    from lesternowak.models import Link, LinkStatus, Span
+
+    spans = read_jsonl(args.slice / "spans.jsonl", Span)
+    base = read_jsonl(args.slice / "links.jsonl", Link)
+    links = link_by_mentions(spans, base, load_lexicon(args.lexicon), args.mode)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    write_jsonl(args.out, links)
+    changed = [lk for lk, b in zip(links, base, strict=True) if lk != b]
+    prop = [lk for lk in changed if lk.status != LinkStatus.unresolved]
+    rel = Counter(lk.relation.value for lk in prop if lk.relation)
+    print(
+        f"{args.mode}: {len(links)} liens ({len(base) - len(changed)} inchangés) ; "
+        f"discussion de groupe : {len(prop)} proposés, {len(changed) - len(prop)} unresolved ; "
+        f"about={rel['about']} group={rel['group']} -> {args.out}"
+    )
     return 0
 
 
@@ -342,6 +371,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "annotation-sheet": cmd_annotation_sheet,
         "annotation-import": cmd_annotation_import,
         "eval": cmd_eval,
+        "link-mentions": cmd_link_mentions,
         "agreement": cmd_agreement,
         "review-queue": cmd_review_queue,
         "review-serve": cmd_review_serve,
