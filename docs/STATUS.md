@@ -70,5 +70,9 @@ uv run lesternowak review-serve --queue data/review/queue-all.jsonl --events dat
   continuité E3 ne part que d'un `about` par mention forte et ne se chaîne pas. **Ablation B0/B1/B2
   non mesurée** : il faut le gold Terracottas (H1b), la relecture du lexique (H2a : « the poet »,
   « seated figure » sont des alias génériques à risque) et H2b. Listes « cats. 2, 3 » non reconnues.
+- J2, mesure provisoire (référence = pré-annotation modèle, non probante) :
+  `docs/reports/J2-ablation-provisoire.md`. B0 précision stricte 0,30 ; B1 0,95 (rappel 0,58) ; B2
+  liens about 0,88 (rappel 0,64). File réduite à vérifier : `data/review/queue-terracottas-reduced.jsonl`
+  (70 éléments : 40 désaccords + 30 accords au hasard).
 - J1 (guide d'annotation, feuille, import, banc d'évaluation, accord) : fait ; B0 non mesuré.
 - Étape 2 : tranche verticale Terracottas.
