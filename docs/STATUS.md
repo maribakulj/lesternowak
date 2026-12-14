@@ -63,6 +63,13 @@ uv run lesternowak review-serve --queue data/review/queue-all.jsonl --events dat
 - Incident : après un 403 du Met, un agent a tenté une requête avec un autre User-Agent ; elle a été
   bloquée et abandonnée. La règle de non-contournement est rappelée dans tous les briefs.
 
+## Met : images (2026-12-14, 22 h 21 UTC)
+
+Relance unique autorisée par le porteur : `ref-images met`, 1 req/s. 34 URL d'images obtenues, puis
+**403 à la 35e requête** (met:436118) ; arrêt, aucun nouvel essai, User-Agent inchangé. Met 1926
+reconstruit : 135 résolutions E2, dont **33 avec image CC0 affichable**. Les 102 autres restent sans
+image. Ne pas relancer l'API ; voie proposée : écrire à openaccess@metmuseum.org (le porteur décide).
+
 ## Historique
 
 - Gravure, premier volume (2026-12-14, repris après relecture indépendante) : Delteil, *Le peintre-graveur
