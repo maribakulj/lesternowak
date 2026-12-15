@@ -84,6 +84,12 @@ def build_parser() -> argparse.ArgumentParser:
     ri.add_argument("source", choices=["met"])
     ri.add_argument("--slice", type=Path, action="append", required=True, dest="slices")
     ri.add_argument("--out", type=Path, default=Path("data/ref"))
+    ri.add_argument(
+        "--via",
+        choices=["api", "wikidata"],
+        default="api",
+        help="api : API du Met (défaut) ; wikidata : P3634 -> P18 -> licence Wikimedia Commons",
+    )
     ev = sub.add_parser("eval", help="mesurer des liens prédits contre un gold")
     ev.add_argument("--gold", type=Path, required=True)
     ev.add_argument("--pred", type=Path, default=Path("data/slice/links.jsonl"))
@@ -398,7 +404,10 @@ def cmd_ref_images(args: argparse.Namespace) -> int:
     from lesternowak import referentials
 
     ids = referentials.resolved_met_ids(args.slices)
-    stats = referentials.fetch_met_images(ids, cache_dir=args.out)
+    if args.via == "wikidata":
+        stats = referentials.fetch_met_images_wikidata(ids, cache_dir=args.out)
+    else:
+        stats = referentials.fetch_met_images(ids, cache_dir=args.out)
     print(json.dumps(stats, ensure_ascii=False))
     return 3 if stats["stopped"] else 0
 

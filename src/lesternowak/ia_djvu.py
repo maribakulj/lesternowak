@@ -23,6 +23,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
+from urllib.parse import quote, unquote, urlparse
 
 import yaml
 from lxml import etree
@@ -559,8 +560,13 @@ def text_rights(cfg: IaConfig, sheet: dict, ia_meta: dict, at: datetime) -> list
 
 
 def met_image_rights(ref: dict, at: datetime) -> list[RightsDecision]:
-    """Image du référentiel Met : seulement si `image_license == cc0` (sinon rien d'autorisé)."""
-    if ref.get("image_license") != "cc0":
+    """Image du référentiel Met. Voie API Met : seulement `cc0`. Voie Wikimedia Commons (URL
+    commons.wikimedia.org) : `cc0` -> mêmes actions ; `public_domain` -> `display_pilot` seul
+    autorisé, les autres actions restent `unknown`. Sinon rien d'autorisé."""
+    lic = ref.get("image_license")
+    url = ref.get("image_url") or ""
+    commons = urlparse(url).hostname == "commons.wikimedia.org"
+    if lic not in ("cc0", "public_domain") or (lic == "public_domain" and not commons):
         return [
             RightsDecision(
                 asset="images",
@@ -571,17 +577,51 @@ def met_image_rights(ref: dict, at: datetime) -> list[RightsDecision]:
                 checked_at=at,
             )
         ]
-    return [
+    if not commons:
+        return [
+            RightsDecision(
+                asset="images",
+                action=a,
+                decision=Decision.allow,
+                basis="Met Open Access, CC0 (champ image_license du référentiel local)",
+                evidence_url=MET_OA,
+                checked_at=at,
+            )
+            for a in ("display_pilot", *IMAGE_REUSE_ACTIONS)
+        ]
+    name = unquote(urlparse(url).path.rsplit("/", 1)[-1])
+    evidence = "https://commons.wikimedia.org/wiki/File:" + quote(
+        name.replace(" ", "_"), safe="_,()'"
+    )
+    label = "CC0" if lic == "cc0" else "domaine public"
+    basis = (
+        f"Wikimedia Commons (Wikidata P18), licence {label} ; objet du domaine public selon le Met"
+    )
+    allowed = ("display_pilot", *IMAGE_REUSE_ACTIONS) if lic == "cc0" else ("display_pilot",)
+    out = [
         RightsDecision(
             asset="images",
             action=a,
             decision=Decision.allow,
-            basis="Met Open Access, CC0 (champ image_license du référentiel local)",
-            evidence_url=MET_OA,
+            basis=basis,
+            evidence_url=evidence,
             checked_at=at,
         )
-        for a in ("display_pilot", *IMAGE_REUSE_ACTIONS)
+        for a in allowed
     ]
+    out += [
+        RightsDecision(
+            asset="images",
+            action=a,
+            decision=Decision.unknown,
+            basis=basis + " ; action non autorisée par la seule licence d'affichage",
+            evidence_url=evidence,
+            checked_at=at,
+        )
+        for a in IMAGE_REUSE_ACTIONS
+        if a not in allowed
+    ]
+    return out
 
 
 # --- résolution --------------------------------------------------------------------------------
@@ -865,6 +905,9 @@ def build_ia_volume(
     )
     n_res = sum(1 for a in artworks if a.resolution and a.resolution.status == "resolved")
     cc0 = sum(1 for r in resolutions if r["image_license"] == "cc0" and r["image_url"])
+    displayable = sum(
+        1 for r in resolutions if r["image_license"] in ("cc0", "public_domain") and r["image_url"]
+    )
     amb = sum(
         1
         for a in artworks
@@ -895,6 +938,7 @@ def build_ia_volume(
         "ambiguous_notices_ge2_candidates": amb,
         "met_objects_claimed_by_several_notices": collisions,
         "resolved_with_cc0_image": cc0,
+        "resolved_with_displayable_image": displayable,
         "ia_metadata": ia_subset,
         "djvu_sha256": djvu.sha256,
         "client_requests": client.requests,
