@@ -19,6 +19,9 @@ volumes:
     pd_status_note: >-
       laissé unknown par l'agent principal : la date de Nicolle n'est pas lue sur une notice d'autorité et
       une date de 1967 pour un É. Dacier reste à écarter. Base probable ci-dessous.
+      2026-12-22 : Dacier 1876-04-04 - 1952-06-30 lu dans IdRef (PPN 034677925 ; BnF cb12540755b ;
+      VIAF 27178833), aucun É. Dacier mort en 1967 en première page de résultats ; Nicolle : data.bnf.fr et
+      IdRef en 503, non réessayés.
     pd_basis: >-
       notices signées à la page de titre (vue 13) par Émile Dacier (dessins) et Marcel Nicolle
       (pastels), seuls auteurs nommés. Dacier : 4 avril 1876 - 28 juin 1952 (notice d'autorité

@@ -5,6 +5,11 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
 
 ## Où on en est (2026-12-22)
 
+- **Lot I6 (export), 2026-12-22** : `lesternowak export-pairs --slices … --verdicts reports/images/*.jsonl --out
+  data/exports/pairs-v0` (hors Git, sans réseau). 285 paires (Meryon 138, Degas 83, Corot 64, Doucet 0) ; écartées :
+  100 `unresolved`, 46 Doucet (texte `tdm` `unknown`). Aucune `validated`. Droits pris au plus restrictif entre
+  tranche et fiche : la tranche `doucet-p1` porte encore `allow` sur le texte (construite avant la fiche actuelle),
+  à reconstruire. Fiche : `data/exports/pairs-v0/DATA_CARD.md`. Reste d'I6 : page d'exemples, relecture du diff.
 - **2026-12-22, bilan images** (jugements de modèles, jamais `validated`) : Meryon 39/40 paires justes (8/8 pièges) ;
   Degas, volume de mise au point ; **Corot, volume jamais vu, règles gelées `images-gel-1`** : 51/52 paires tranchées
   justes, 14 non tranchées, 10/10 pièges ; **Doucet 1912 (dessins et pastels) : 46/46 justes, notices descriptives**,

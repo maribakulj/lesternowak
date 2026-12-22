@@ -162,6 +162,11 @@ def build_parser() -> argparse.ArgumentParser:
     vs.add_argument("--key", type=Path, required=True)
     vs.add_argument("--reader", type=Path, action="append", required=True, help="deux fois")
     vs.add_argument("--out", type=Path, required=True)
+    xp = sub.add_parser("export-pairs", help="export du jeu de paires image + texte (sans réseau)")
+    xp.add_argument("--slices", type=Path, nargs="+", required=True)
+    xp.add_argument("--verdicts", type=Path, nargs="*", default=[])
+    xp.add_argument("--out", type=Path, required=True)
+    xp.add_argument("--cache", type=Path, default=Path("data/raw/ia"))
     return parser
 
 
@@ -184,6 +189,18 @@ def cmd_verify_score(args) -> int:
         rep = verify_pack.score(args.key, args.reader, args.out)
     except (verify_pack.PackError, FileNotFoundError, json.JSONDecodeError) as e:
         print(f"notation refusée : {e}", file=sys.stderr)
+        return 2
+    print(json.dumps(rep, ensure_ascii=False))
+    return 0
+
+
+def cmd_export_pairs(args) -> int:
+    from lesternowak import export_pairs
+
+    try:
+        rep = export_pairs.export_pairs(args.slices, args.verdicts, args.out, args.cache)
+    except (export_pairs.ExportError, FileNotFoundError, json.JSONDecodeError) as e:
+        print(f"export refusé : {e}", file=sys.stderr)
         return 2
     print(json.dumps(rep, ensure_ascii=False))
     return 0
@@ -534,6 +551,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "pairs": cmd_pairs,
         "verify-pack": cmd_verify_pack,
         "verify-score": cmd_verify_score,
+        "export-pairs": cmd_export_pairs,
         "review-queue": cmd_review_queue,
         "review-serve": cmd_review_serve,
         "dashboard": cmd_dashboard,
