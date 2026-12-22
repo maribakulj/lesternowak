@@ -9,13 +9,21 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
   réglages) : `docs/reports/peinture-evaluation-modele.md`. Nouveau tirage de 30 liens par volume, passages
   justes : Villot 1875 30, Berthomieu 30, Met 1926 30, **Villot 1849 25** (OCR trop dégradé : artiste laissé
   vide, volume à écarter). Met : 166 fiches rattachées. Drapeau `no_analysis` pour les titres et crédits seuls.
-- **File de vérification** : régénérée sans Villot 1849
-  (`data/review/queue-all.jsonl`, 4 933 éléments dont 740 à l'aveugle).
+- **File de vérification** : régénérée avec Lille, sans Villot 1849
+  (`data/review/queue-all.jsonl`, 6 745 éléments dont 1 012 à l'aveugle).
 - **Volume jamais vu (Lille 1902)**, mesuré en deux fois sur des pages non lues, règles gelées à chaque fois. Seconde mesure
   (193 notices) : passages justes 60/60, aucune notice manquée trouvée, aucun numéro faux non signalé, artistes justes
   185/193 (2 vides, 6 « Inconnu » donnés au peintre précédent). Ce défaut et quatre pages sautées sont corrigés ensuite,
-  sans nouvelle mesure. État final : 421 passages utilisables, 329 œuvres. Lille n'est pas encore dans la file.
-- **Prochain pas** : vérification humaine d'un échantillon de Lille ; puis un autre volume neuf, de mise en page différente.
+  sans nouvelle mesure. État final : 421 passages utilisables, 329 œuvres.
+- **Lot de vérification Lille prêt, aucune réponse à ce jour** : 40 liens (32 tirés au hasard parmi 416 passages
+  utilisables, graine 20261229 ; 8 choisis parce que délicats, `draw: targeted`), page privée ouvrable sans
+  installation : https://claude.ai/artifact/1Vkzw27b4nX8sTcKT5VgVC. Identifiants :
+  `reports/peinture/lot-verification-lille.jsonl`. Le taux d'erreur se calcule sur les 32 tirés seulement. Le lien
+  proposé est visible (pas d'aveugle) : le vérificateur peut être influencé. La fiche (artiste, titre, numéro) est
+  jugée à part (`record_check`). Réponses : collection `decisions` de la page, à lire puis importer :
+  `lesternowak review-import --queue data/review/lot-lille.jsonl --decisions FICHIER.json --events
+  data/review/events.jsonl --annotator NOM` (file du lot : éléments de `gallica_items` dont l'identifiant est listé).
+- **Prochain pas** : réponses du porteur sur ce lot, import, export du gold ; puis un autre volume neuf, de mise en page différente.
 - **Conteneur renouvelé le 2026-12-14** : `data/` perdu ; seule la tranche Terracottas est
   régénérée. Reconstruit le jour même : Villot 1875, Villot 1849, Berthomieu, Rococo, Delteil, puis
   (voie CSV officielle, sans API) référentiel Met, **Met 1926** (1 511 notices, 1 753 liens, 135

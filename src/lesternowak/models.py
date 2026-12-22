@@ -236,6 +236,8 @@ class AnnotationEvent(BaseModel):
     function: PassageFunction | None = None
     blind: bool | None = None
     elapsed_ms: int | None = None
+    # fiche de l'œuvre (artiste, numéro, titre), jugée à part du lien passage-œuvre
+    record_check: Literal["ok", "artist_wrong", "label_wrong", "unsure"] | None = None
 
 
 class ReviewArtwork(BaseModel):

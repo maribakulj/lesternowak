@@ -370,3 +370,28 @@ def test_remote_host_requires_flag(queue, capsys):
     rc = main(["review-serve", "--queue", str(q), "--annotator", "t", "--host", "0.0.0.0"])
     err = capsys.readouterr().err
     assert rc == 2 and "ATTENTION" in err and "--allow-remote" in err
+
+
+def test_review_import_appends_once_and_refuses_unknown(queue, tmp_path, capsys):
+    qp, items = queue
+    a, b = items[:2]
+    ok = {
+        "item_id": a.item_id,
+        "relation": "about",
+        "function": "visual_description",
+        "record_check": "artist_wrong",
+        "decided_at": "2026-12-22T10:00:00.123Z",
+    }
+    no = {"item_id": b.item_id, "relation": "not_about", "decided_at": "2026-12-22T10:01:00Z"}
+    dec, ev = tmp_path / "d.json", tmp_path / "ev.jsonl"
+    args = ["review-import", "--queue", str(qp), "--decisions", str(dec)]
+    args += ["--events", str(ev), "--annotator", "t"]
+    dec.write_text(json.dumps([no, ok]))
+    assert main(args) == 0 and main(args) == 0  # second import : rien d'ajouté
+    got = [json.loads(x) for x in ev.read_text().splitlines()]
+    assert [(g["after"], g["record_check"]) for g in got] == [
+        ("validated", "artist_wrong"),
+        ("rejected", None),
+    ]
+    dec.write_text(json.dumps([{**ok, "item_id": "rev_x"}]))
+    assert main(args) == 1 and len(ev.read_text().splitlines()) == 2

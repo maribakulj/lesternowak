@@ -136,6 +136,11 @@ def build_parser() -> argparse.ArgumentParser:
     rs.add_argument("--host", default="127.0.0.1")
     rs.add_argument("--allow-remote", action="store_true", help="autoriser un hôte non local")
     rs.add_argument("--annotator", required=True)
+    ri = sub.add_parser("review-import", help="décisions d'une page distante -> événements")
+    ri.add_argument("--queue", type=Path, required=True)
+    ri.add_argument("--decisions", type=Path, required=True, help="JSON : liste de décisions")
+    ri.add_argument("--events", type=Path, required=True)
+    ri.add_argument("--annotator", required=True)
     rx = sub.add_parser("review-export", help="gold (sans texte) depuis les décisions")
     rx.add_argument("--queue", type=Path, required=True)
     rx.add_argument("--events", type=Path, required=True)
@@ -263,6 +268,27 @@ def cmd_review_serve(args) -> int:
         pass
     finally:
         srv.server_close()
+    return 0
+
+
+def cmd_review_import(args) -> int:
+    import json
+
+    from lesternowak import review
+    from lesternowak.export import read_jsonl
+    from lesternowak.models import AnnotationEvent
+
+    known = read_jsonl(args.events, AnnotationEvent) if args.events.exists() else []
+    docs = json.loads(args.decisions.read_text(encoding="utf-8"))
+    try:
+        new = review.import_decisions(review.read_queue(args.queue), docs, args.annotator, known)
+    except review.ReviewError as e:
+        print(f"import refusé : {e}", file=sys.stderr)
+        return 1
+    args.events.parent.mkdir(parents=True, exist_ok=True)
+    with args.events.open("a", encoding="utf-8") as f:
+        f.writelines(ev.model_dump_json() + "\n" for ev in new)
+    print(f"{len(new)} décisions ajoutées, {len(docs) - len(new)} déjà connues -> {args.events}")
     return 0
 
 
@@ -437,6 +463,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "review-queue": cmd_review_queue,
         "review-serve": cmd_review_serve,
         "dashboard": cmd_dashboard,
+        "review-import": cmd_review_import,
         "review-export": cmd_review_export,
         "ref-build": cmd_ref_build,
         "ref-images": cmd_ref_images,

@@ -690,6 +690,9 @@ def make_event(item: ReviewItem, body: dict, annotator: str, now: datetime) -> A
     note = body.get("note", "")
     if not isinstance(note, str) or len(note) > 5000:
         raise ReviewError("note invalide")
+    check = body.get("record_check")
+    if check not in (None, "ok", "artist_wrong", "label_wrong", "unsure"):
+        raise ReviewError(f"record_check invalide : {check!r}")
     return AnnotationEvent(
         link_id=item.link_id,
         before=LinkStatus.machine_proposed,
@@ -704,7 +707,34 @@ def make_event(item: ReviewItem, body: dict, annotator: str, now: datetime) -> A
         function=function,
         blind=item.blind,
         elapsed_ms=elapsed,
+        record_check=check,
     )
+
+
+def import_decisions(
+    items: list[ReviewItem], docs: list[dict], annotator: str, known: list[AnnotationEvent]
+) -> list[AnnotationEvent]:
+    """Décisions saisies sur une page de vérification distante -> événements append-only.
+    Tout ou rien : une décision invalide ou étrangère au lot refuse l'import. Les décisions déjà
+    importées (même élément, même heure) sont ignorées."""
+    by_id = {i.item_id: i for i in items}
+    seen = {(e.item_id, e.timestamp) for e in known}
+    out = []
+    for d in sorted(docs, key=lambda d: str(d.get("decided_at", ""))):
+        item = by_id.get(d.get("item_id"))
+        if item is None:
+            raise ReviewError(f"élément hors du lot : {d.get('item_id')!r}")
+        try:
+            at = datetime.fromisoformat(d["decided_at"])
+        except (KeyError, TypeError, ValueError) as e:
+            raise ReviewError(f"date de décision invalide ({item.item_id})") from e
+        if at.tzinfo is None:
+            raise ReviewError(f"date sans fuseau horaire ({item.item_id})")
+        ev = make_event(item, d, annotator, at)
+        if (ev.item_id, ev.timestamp) not in seen:
+            seen.add((ev.item_id, ev.timestamp))
+            out.append(ev)
+    return out
 
 
 def stats(items: list[ReviewItem], events: list[AnnotationEvent]) -> dict:
