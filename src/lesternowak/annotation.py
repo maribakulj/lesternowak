@@ -64,9 +64,12 @@ def _number_parts(art: ArtworkRef) -> tuple[int, str]:
 
 
 def cat_number(art: ArtworkRef) -> str:
-    """Clé de colonne : « 60 », « 60bis » (distincte de « 60 »)."""
-    n, suffix = _number_parts(art)
-    return f"{n}{suffix}"
+    """Clé de colonne : « 60 », « 60bis » (distincte de « 60 ») ; chiffres tels qu'imprimés
+    (« 06 » n'est pas « 6 »), « ? » si le numéro est douteux."""
+    _, suffix = _number_parts(art)
+    digits = re.search(r"\d+", art.catalogue_number)[0]
+    doubt = "?" if "number_uncertain" in art.flags else ""
+    return f"{digits}{suffix}{doubt}"
 
 
 def _ordered_artworks(sl: SliceData) -> list[ArtworkRef]:

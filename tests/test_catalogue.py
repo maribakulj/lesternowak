@@ -11,6 +11,7 @@ from lesternowak import catalogue as cat
 from lesternowak import export, review
 from lesternowak import gallica as g
 from lesternowak.alto import parse_alto
+from lesternowak.annotation import cat_number
 from lesternowak.models import Figure, Link, Span
 from lesternowak.referentials import ReferenceArtwork
 
@@ -545,7 +546,8 @@ def test_unordered_numbering_starts_noise_merge_and_repeats():
     ns = cat.segment(pages, seg)
     assert [n.catalogue_number for n in ns] == ["81", "1103", "90", "91", "113", "81"]
     flagged = [n.catalogue_number for n in ns if "segmentation_uncertain" in n.flags]
-    assert flagged == ["81", "113", "81"]  # numéro répété et fusion de deux notices
+    # numéro répété, départ refusé (« 112 ») et fusion de deux notices
+    assert flagged == ["81", "1103", "113", "81"]
     assert [n.occurrence for n in ns if n.number == 81] == [1, 2]
     assert ns[4].artist_heading.startswith("CAROLUS-DURAN")
     assert not any("Biographie" in t for n in ns for t in texts(pages, n))
@@ -584,3 +586,151 @@ def test_missing_manifest_is_optional_but_refusal_blocks(env, status):
     else:
         with pytest.raises(g.GallicaStop):
             run_build(env, opener)
+
+
+# --- défauts relevés sur Lille 1902 (un test par défaut) ---------------------------------------
+
+DURAND = "DURAND (Paul), Lille, 1830. — E. Fr."
+
+
+def lille(*lines):
+    seg = repo_seg("lille-1902")
+    pages = pages_of([[x] if isinstance(x, str) else x for x in lines])  # un bloc par ligne
+    return pages, cat.segment(pages, seg)
+
+
+def test_lille_heading_with_ligature_capital():
+    _, (_, n2) = lille(DURAND, "1. Un.", "H. 1,00.", "DE CŒNE (JEAN), Gand, 1800.", "2. Deux.")
+    assert n2.artist_name.startswith("DE CŒNE")
+
+
+def test_lille_unrecognized_heading_breaks_artist_inheritance():
+    pages, (n1, n2) = lille(
+        DURAND,
+        "1. Un.",
+        "H. 1,00.",
+        "PIERRARD CJEAN), Lyon, 24 mars 1809,",
+        "- 21 mars 1864. - E. Fr.",
+        "2. Deux.",
+        "H. 1,00.",
+    )
+    assert texts(pages, n1) == ["1. Un.", "H. 1,00."]
+    assert n2.artist_heading is None and n2.flags == ["artist_not_established"]
+
+
+def test_lille_attribution_subheading_qualifies_following_notices():
+    pages, (n1, n2, n3) = lille(
+        DURAND,
+        "1. Un.",
+        "H. 1,00.",
+        "Attribué à ce maître :-",
+        "2. Deux.",
+        "H. 1,00.",
+        "MARTIN (Jean), Lille, 1840. — E. Fr.",
+        "3. Trois.",
+        "H. 1,00.",
+    )
+    assert texts(pages, n1) == ["1. Un.", "H. 1,00."] and n1.flags == n3.flags == []
+    assert n2.flags == ["attribution_qualified"]
+
+
+def test_lille_damaged_starts_need_dimensions_and_compound_dimensions():
+    _, ns = lille(
+        DURAND,
+        "192.- Vision.",
+        "H. 2,10.",
+        "i 442. Prisonniers.",
+        "H. 1,53.",
+        "f 3. sans dimensions.",
+        "1182. La procession ; triptyque.",
+        "De forme cintrée. — Panneau central : H. 2,25, L. 1,88.",
+        "Volets : H. 2,40, L. 0,82.",
+    )
+    assert [n.catalogue_number for n in ns] == ["192", "442", "1182"]
+    assert [n.flags for n in ns] == [[], ["number_uncertain", "segmentation_uncertain"], []]
+
+
+def test_lille_doubtful_numbers_are_kept_as_read():
+    _, ns = lille(
+        DURAND,
+        "1155. Un.",
+        "H. 1,00.",
+        "kl56. Deux.",
+        "H. 1,00.",
+        "MARTIN (Jean), Lille, 1840. — E. Fr.",
+        "l338. Trois.",
+        "H. 1,00.",
+        "06. Quatre.",
+        "H. 1,00.",
+        "6. Cinq.",
+        "H. 1,00.",
+    )
+    # « kl56 » : seule 1156 suit les numéros de l'artiste ; les autres restent douteux
+    assert [n.catalogue_number for n in ns] == ["1155", "1156", "338", "06", "6"]
+    assert [n.flags for n in ns] == [[], [], ["number_uncertain"], ["number_uncertain"], []]
+
+
+def test_lille_refused_start_inside_notice_flags_it():
+    _, (n1,) = lille(
+        DURAND, "81. Un lac.", "H. 1,73.", "112. Paysage sans dimensions.", "Une rivière."
+    )
+    assert n1.flags == ["segmentation_uncertain"]
+
+
+def test_lille_second_artist_is_signalled():
+    _, (n1,) = lille(
+        DURAND,
+        "et MARTIN (EUGÈNE), peintre, 1800. — E. Fr.",
+        "445. Bataille.",
+        "H. 3,60.",
+    )
+    assert n1.flags == ["artist_incomplete"]
+
+
+def test_uncertain_number_is_not_a_volume_identity(env):
+    _, cfgp = env
+    cfg = {**CFG, "segmentation": {**CFG["segmentation"], "numbering": "unordered"}}
+    cfg["segmentation"]["dimension_line"] = r"^H\."
+    cfgp.write_text(yaml.safe_dump(cfg))
+    PAGES_ = [["06. Paysage avec une rivière.", "H. 1,00."]]
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setitem(PAGES, 2, PAGES_)
+        rep, out, _ = run_build(env, server()[0])
+    arts = export.read_jsonl(out / "artworks.jsonl", cat.Artwork)
+    odd = next(a for a in arts if "number_uncertain" in a.flags)
+    assert odd.catalogue_number == "06" and odd.artwork_local_id == "fake-vol#06?"
+    assert rep["number_uncertain"] == 1
+
+
+def test_lille_damaged_start_never_steals_a_notice():
+    _, (n1,) = lille(DURAND, "445. La bataille, le 16 octobre", "à 1793. Esquisse.", "H. 1,00.")
+    assert n1.catalogue_number == "445" and n1.flags == []
+    _, (n1,) = lille(DURAND, "445. La bataille,", "xx 194. Esquisse.", "H. 1,00.")
+    assert n1.catalogue_number == "445" and n1.flags == ["segmentation_uncertain"]
+    _, (n1,) = lille(DURAND, ["445. La bataille,", "i 1793. Esquisse."], "H. 1,00.")
+    assert n1.catalogue_number == "445"
+
+
+def test_lille_body_line_is_not_an_attribution_subheading():
+    pages, (n1, n2) = lille(
+        DURAND,
+        "1. Un.",
+        "H. 1,00.",
+        ["Inspiré de la", "manière de ce maître.", "Suite."],
+        "2. Deux.",
+        "H. 1,00.",
+    )
+    assert n1.flags == n2.flags == [] and texts(pages, n1)[-1] == "Suite."
+
+
+def test_lille_refused_damaged_start_flags_the_notice():
+    _, (n1,) = lille(DURAND, "300. Un.", "H. 1,00.", "i 301. Deux.", "H 1 00 illisible")
+    assert n1.flags == ["segmentation_uncertain"]
+
+
+def test_annotation_column_keeps_zero_and_doubt():
+    a, b, c = (
+        cat.Artwork(id=str(i), catalogue_number=n, flags=f)
+        for i, (n, f) in enumerate([("6", []), ("06", ["number_uncertain"]), ("55", [])])
+    )
+    assert len({cat_number(x) for x in (a, b, c)}) == 3 and cat_number(a) == "6"

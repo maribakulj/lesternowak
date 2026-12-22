@@ -84,6 +84,16 @@ class MarginHeading:
 
 
 @dataclass
+class OrphanHeading:
+    """Ligne en capitales suivie d'un état civil, mais reconnue ni comme intitulé ni au bord
+    gauche : l'artiste précédent n'est plus hérité (abstention)."""
+
+    line: re.Pattern
+    body: re.Pattern
+    lines: int = 3
+
+
+@dataclass
 class Segmentation:
     notice_start: re.Pattern
     max_gap: int = 5
@@ -106,6 +116,13 @@ class Segmentation:
     noise_line: re.Pattern | None = None  # ligne numérotée qui n'est pas une notice (dates…)
     dimension_window: int = 5  # lignes après le titre où chercher les dimensions
     neighbor_lines: int = 40  # départ sans dimensions : portée du voisin confirmé
+    # départ abîmé (caractères parasites, tiret) : confirmé par les dimensions seulement
+    damaged_start: re.Pattern | None = None
+    compound_dimension_line: re.Pattern | None = None  # triptyques… : dimensions non initiales
+    orphan_heading: OrphanHeading | None = None
+    attribution_heading: re.Pattern | None = None  # « Attribué à ce maître : »
+    co_artist_line: re.Pattern | None = None  # « et NOM (…) » : second artiste d'un intitulé
+    co_artist_window: int = 6  # lignes après l'intitulé
 
 
 @dataclass
@@ -163,6 +180,16 @@ def load_config(path: Path) -> CatalogueConfig:
         seg.noise_line = rx("noise_line")
         seg.dimension_window = int(sg.get("dimension_window", 5))
         seg.neighbor_lines = int(sg.get("neighbor_lines", 40))
+        seg.damaged_start = rx("damaged_start")
+        seg.compound_dimension_line = rx("compound_dimension_line")
+        seg.attribution_heading = rx("attribution_heading")
+        seg.co_artist_line = rx("co_artist_line")
+        seg.co_artist_window = int(sg.get("co_artist_window", 6))
+        oh = sg.get("orphan_heading")
+        if oh:
+            seg.orphan_heading = OrphanHeading(
+                re.compile(oh["line"]), re.compile(oh["body"]), int(oh.get("lines", 3))
+            )
         if seg.numbering == "unordered" and seg.dimension_line is None:
             raise ValueError(f"{path} : numbering unordered exige segmentation.dimension_line")
         mh = sg.get("margin_heading")
@@ -310,10 +337,14 @@ class Notice:
     suffix: str = ""  # « bis », « ter »
     artist_name: str | None = None  # nom dans l'intitulé (groupe « name »), extrait exact
     occurrence: int = 1  # rang parmi les notices de même numéro (numérotation désordonnée)
+    number_read: str = ""  # chiffres tels que lus, quand ils diffèrent de `number` (« 06 »)
+    number_uncertain: bool = False
+    readings: tuple[int, ...] = ()  # lectures possibles d'un numéro ambigu
+    refused_start: bool = False  # un départ non retenu se trouve dans le passage
 
     @property
     def catalogue_number(self) -> str:
-        return f"{self.number} {self.suffix}".strip()
+        return f"{self.number_read or self.number} {self.suffix}".strip()
 
 
 class Cand(NamedTuple):
@@ -325,6 +356,9 @@ class Cand(NamedTuple):
     end: int | None = None
     alts: tuple[int, ...] = ()  # lectures possibles du jeton (confusions OCR)
     suffix: str = ""
+    damaged: bool = False  # départ abîmé ou lettre en tête : dimensions exigées
+    readings: tuple[int, ...] = ()  # numéro ambigu : lectures possibles
+    read_as: str = ""  # chiffres lus avec zéro initial
 
 
 # confusions OCR courantes lettre -> chiffres possibles ; « S » vaut aussi 3 et 6 (relevé sur le
@@ -348,6 +382,20 @@ def _readings(tok: str) -> tuple[int, ...]:
     return tuple(sorted({int("".join(c)) for c in itertools.product(*opts)}))
 
 
+# préfixes qui ne sont pas des caractères parasites : mots courts, « N° » de liste, cotes
+_WORDS = {"à", "a", "de", "du", "en", "et", "au", "ou", "où", "le", "la", "il", "un"}
+_WORDS |= {"si", "ne", "se", "ce", "sa", "on", "y"}
+
+
+def _not_parasite(prefix: str) -> bool:
+    p = prefix.strip()
+    return (
+        p.lower() in _WORDS
+        or bool(re.fullmatch(r"(?i)n[o°]\.?", p))
+        or bool(re.fullmatch(r"(?:H|L|T|Il|II|ll)\.", p))
+    )
+
+
 def _candidates(pages: list[AltoPage], seg: Segmentation):
     for pi, pg in enumerate(pages):
         for bi, b in enumerate(pg.blocks):
@@ -368,13 +416,41 @@ def _candidates(pages: list[AltoPage], seg: Segmentation):
                     )
                     continue
                 m = seg.loose.match(ln.text) if seg.loose else None
-                if m:
+                if m and _readings(m.group("number")):
                     alts = _readings(m.group("number"))
                     if alts:
                         end = m.groupdict().get("number_end")
                         suffix = (m.groupdict().get("suffix") or "").lower()
                         end = int(end) if end else None
                         yield Cand(pi, bi, li, alts[0], True, end, alts, suffix)
+                    continue
+                m = seg.damaged_start.match(ln.text) if seg.damaged_start else None
+                if m and not _not_parasite(m.group("prefix") or ""):
+                    digits = m.group("number")
+                    letters = sum(ch.isalpha() for ch in m.group("prefix") or "")
+                    readings: tuple[int, ...] = ()
+                    if letters:  # lettre parasite, ou chiffre « 1 » mal lu
+                        readings = tuple(
+                            int("1" * k + digits)
+                            for k in range(letters + 1)
+                            if k + len(digits) <= 4
+                        )
+                    yield Cand(pi, bi, li, int(digits), damaged=True, readings=readings)
+
+
+def _doubtful(c: Cand, text: str, seg: Segmentation) -> Cand:
+    """Numéro ambigu (numérotation désordonnée) : lettre lue comme chiffre, zéro initial. Le
+    numéro garde les chiffres lus ; `segment` tranche si la suite de l'artiste le permet."""
+    m = (seg.loose if c.loose else seg.notice_start).match(text)
+    tok = m.group("number")
+    if c.loose:
+        rest = tok.lstrip("lI|")
+        if rest != tok and rest.isdigit():  # « l338 » : 338 ou 1338
+            return c._replace(
+                number=int(rest), loose=False, damaged=True, readings=(int(rest), c.number)
+            )
+        return c._replace(readings=(c.number,))
+    return c._replace(read_as=tok) if len(tok) > 1 and tok[0] == "0" else c
 
 
 def accepted_starts(cands, max_gap: int, first_max: int) -> list[Cand]:
@@ -425,6 +501,10 @@ def unordered_starts(pages: list[AltoPage], cands, seg: Segmentation) -> list[Ca
             continue
         if c.loose and (len(c.alts) != 1 or not c.number):
             continue
+        if not c.damaged:
+            c = _doubtful(c, text, seg)
+        elif c.line:  # un départ abîmé ouvre un bloc ; sinon il poursuit la ligne précédente
+            continue
         by_key[(c.page, c.block, c.line)] = c
     flat: list[tuple[tuple[int, int, int], str, bool]] = []  # clé, texte, intitulé d'artiste
     for pi, pg in enumerate(pages):
@@ -439,27 +519,42 @@ def unordered_starts(pages: list[AltoPage], cands, seg: Segmentation) -> list[Ca
                 head = (bi, li) in margins or bool(
                     seg.artist_heading and seg.artist_heading.match(ln.text)
                 )
+                head = head or ((pi, bi, li) not in by_key and orphan_heading(b, li, pg, bi, seg))
                 flat.append(((pi, bi, li), ln.text, head))
     order: list[tuple[int, Cand]] = []  # (rang de ligne, candidat)
     confirmed: dict[tuple[int, int, int], int] = {}  # clé -> rang
     pending: tuple[int, tuple[int, int, int]] | None = None
     for k, (key, text, head) in enumerate(flat):
+        # un départ abîmé ne prend pas les dimensions d'un départ ferme qui les attend encore
+        if (
+            key in by_key
+            and by_key[key].damaged
+            and pending
+            and not by_key[pending[1]].damaged
+            and k - pending[0] <= seg.dimension_window
+        ):
+            continue
         if key in by_key:
             order.append((k, by_key[key]))
             pending = (k, key)
         elif head:
             pending = None
-        elif pending and seg.dimension_line.search(text):
+        elif pending and (
+            seg.dimension_line.search(text)
+            or (seg.compound_dimension_line and seg.compound_dimension_line.search(text))
+        ):
             if k - pending[0] <= seg.dimension_window:
                 confirmed[pending[1]] = pending[0]
             pending = None
-    anchors = [(k, c.number) for k, c in order if (c.page, c.block, c.line) in confirmed]
+    anchors = [
+        (k, c.number) for k, c in order if (c.page, c.block, c.line) in confirmed and not c.damaged
+    ]
     out = []
     for k, c in order:
         if (c.page, c.block, c.line) in confirmed:
             out.append(c)
             continue
-        if c.loose:
+        if c.loose or c.damaged:
             continue
         before = next((a for a in reversed(anchors) if a[0] < k), None)
         after = next((a for a in anchors if a[0] > k), None)
@@ -546,6 +641,24 @@ def margin_headings(
     return out
 
 
+def orphan_heading(block: Block, li: int, page: AltoPage, bi: int, seg: Segmentation) -> bool:
+    oh = seg.orphan_heading
+    if oh is None or not oh.line.search(block.lines[li].text):
+        return False
+    following = (x.text for b in page.blocks[bi:] for x in b.lines)
+    body = itertools.islice(following, li, li + oh.lines)
+    return bool(oh.body.search("\n".join(body)))
+
+
+def attribution_line(block: Block, ln: Line, seg: Segmentation) -> bool:
+    """Sous-intitulé d'attribution : majuscule initiale, seul dans son bloc ou fini par « : »
+    (« manière de ce maître. » en fin de phrase n'en est pas un)."""
+    if not (seg.attribution_heading and seg.attribution_heading.search(ln.text)):
+        return False
+    first = next((ch for ch in ln.text if ch.isalpha()), "")
+    return first.isupper() and (len(block.lines) == 1 or ln.text.rstrip(" -—\u2013").endswith(":"))
+
+
 def signature_conflicts(text: str, seg: Segmentation, artist: str, threshold: float = 60) -> bool:
     """La signature transcrite nomme quelqu'un qui ne ressemble pas à l'artiste (prudent)."""
     if seg.signature is None or (seg.anonymous_heading and seg.anonymous_heading.search(artist)):
@@ -568,6 +681,9 @@ def segment(pages: list[AltoPage], seg: Segmentation) -> list[Notice]:
     artist: str | None = None
     name: str | None = None
     unknown = False  # intitulé illisible : artiste non établi jusqu'au suivant
+    qualified = False  # sous-intitulé d'attribution, jusqu'à l'intitulé suivant
+    incomplete = False  # second artiste non repris dans l'intitulé
+    head_line = -100  # rang du dernier intitulé d'artiste
     n_line = 0
     last_heading = -2  # rang de la dernière ligne d'intitulé (ou de sa suite)
     for pi, pg in enumerate(pages):
@@ -598,7 +714,14 @@ def segment(pages: list[AltoPage], seg: Segmentation) -> list[Notice]:
                 if m and not ref and seg.heading_continuation and last_heading == n_line - 1:
                     last_heading = n_line  # suite de l'intitulé (nom sur deux lignes)
                     continue
+                if (
+                    seg.co_artist_line
+                    and n_line - head_line <= seg.co_artist_window
+                    and seg.co_artist_line.search(ln.text)
+                ):
+                    incomplete = True
                 if key in starts:
+                    head_line = -100
                     if cur is not None and run_start is not None:
                         cur.runs.append((pi, bi, run_start, li - 1))
                     c = starts[key]
@@ -611,12 +734,29 @@ def segment(pages: list[AltoPage], seg: Segmentation) -> list[Notice]:
                         ocr_digit_fix=c.loose,
                         suffix=c.suffix,
                         artist_name=name,
-                        flags=["artist_not_established"] if unknown else [],
+                        number_read=c.read_as,
+                        number_uncertain=bool(c.read_as),
+                        readings=c.readings,
+                        flags=[
+                            f
+                            for f, on in (
+                                ("artist_not_established", unknown),
+                                ("attribution_qualified", qualified),
+                                ("artist_incomplete", incomplete),
+                            )
+                            if on
+                        ],
                     )
                     notices.append(cur)
                     run_start = li
                     continue
-                breaker = skip or is_cap or bool(m) or margin is not None
+                attribution = attribution_line(b, ln, seg)
+                orphan = (
+                    not (m or skip or margin is not None)
+                    and n_line - head_line > 2
+                    and orphan_heading(b, li, pg, bi, seg)
+                )
+                breaker = skip or is_cap or bool(m) or margin is not None or attribution or orphan
                 if breaker:
                     if cur is not None and run_start is not None:
                         cur.runs.append((pi, bi, run_start, li - 1))
@@ -627,13 +767,24 @@ def segment(pages: list[AltoPage], seg: Segmentation) -> list[Notice]:
                             name = m.groupdict().get("name") or ln.text
                             last_heading = n_line
                             unknown = False
+                            qualified = incomplete = False
+                            head_line = n_line
                             page_artists.append(name)
                         cur = None  # un intitulé d'artiste clôt la notice précédente
                     elif margin is not None:
                         artist = name = ln.text if margin else None
                         unknown = not margin
+                        qualified = incomplete = False
                         if margin:
+                            head_line = n_line
                             page_artists.append(ln.text)
+                        cur = None
+                    elif attribution:
+                        qualified = True
+                        cur = None
+                    elif orphan:
+                        artist = name = None
+                        unknown, qualified, incomplete = True, False, False
                         cur = None
                     continue
                 if cur is not None and run_start is None:
@@ -661,10 +812,55 @@ def segment(pages: list[AltoPage], seg: Segmentation) -> list[Notice]:
             nt.artist_heading = nt.artist_name = None
             nt.flags.append("artist_not_established")
     if seg.numbering == "unordered":
+        settle_numbers(notices, seg)
+        mark_refused_starts(pages, notices, set(starts), seg)
         mark_merged_and_repeated(pages, notices, seg)
     else:
         mark_gaps(notices)
     return notices
+
+
+def settle_numbers(notices: list[Notice], seg: Segmentation) -> None:
+    """Numéro ambigu : retenu sans réserve seulement si une lecture, et une seule, suit de près
+    un numéro sûr du même artiste ; sinon `number_uncertain`, chiffres tels que lus."""
+    sure = [n for n in notices if not (n.readings or n.number_uncertain)]
+    for n in notices:
+        if not n.readings:
+            continue
+        own = [x.number for x in sure if n.artist_name and x.artist_name == n.artist_name]
+        fit = [r for r in n.readings if any(abs(r - o) <= seg.max_gap for o in own)]
+        if len(fit) == 1:
+            n.number = fit[0]
+        else:
+            n.number_uncertain = True
+    for n in notices:
+        if n.number_uncertain:
+            n.flags.append("number_uncertain")
+
+
+def mark_refused_starts(
+    pages: list[AltoPage], notices: list[Notice], starts: set, seg: Segmentation
+) -> None:
+    """Un départ (ferme ou abîmé) non retenu, hors bruit, à l'intérieur d'une notice : la notice
+    qu'il ouvrait est peut-être absorbée."""
+    refused = set()
+    for c in _candidates(pages, seg):
+        text = pages[c.page].blocks[c.block].lines[c.line].text
+        if (c.page, c.block, c.line) in starts:
+            continue
+        if c.loose and not text.lstrip().startswith(("l", "I", "|")):
+            continue
+        # le bruit se juge aussi sans les caractères parasites (« t 1897. »)
+        if seg.noise_line and (
+            seg.noise_line.search(text) or seg.noise_line.search(re.sub(r"^\D+", "", text))
+        ):
+            continue
+        if seg.dimension_line and seg.dimension_line.search(text):
+            continue
+        refused.add((c.page, c.block, c.line))
+    for n in notices:
+        if any((pi, bi, li) in refused for pi, bi, l0, l1 in n.runs for li in range(l0, l1 + 1)):
+            n.refused_start = True
 
 
 def mark_merged_and_repeated(
@@ -674,16 +870,17 @@ def mark_merged_and_repeated(
     suivante non reconnue (absorbée) ; un numéro répété est gardé deux fois, jamais écrasé.
     Dans les deux cas : `segmentation_uncertain` (des dimensions doubles légitimes aussi)."""
     assert seg.dimension_line is not None
-    seen: dict[str, list[Notice]] = {}
+    seen: dict[tuple[str, bool], list[Notice]] = {}
     for n in notices:
         dims = sum(
             bool(seg.dimension_line.search(ln.text))
             for pi, bi, l0, l1 in n.runs
             for ln in pages[pi].blocks[bi].lines[l0 : l1 + 1]
         )
-        if dims >= 2:
+        if dims >= 2 or n.refused_start:
             n.flags.append("segmentation_uncertain")
-        same = seen.setdefault(n.catalogue_number, [])
+        # un numéro douteux ne prouve pas un doublon
+        same = seen.setdefault((n.catalogue_number, n.number_uncertain), [])
         same.append(n)
         n.occurrence = len(same)
     for same in seen.values():
@@ -880,6 +1077,11 @@ def _uncertain_reason(nt: Notice) -> str:
             " NON RÉSOLU : numéros introuvables ensuite "
             f"({_fmt_missing(nt.missing_after)}), le passage peut contenir des notices "
             "absorbées (segmentation_uncertain)."
+        )
+    if nt.refused_start:
+        return (
+            " NON RÉSOLU : une ligne numérotée non retenue figure dans le passage, qui peut "
+            "contenir une notice absorbée (segmentation_uncertain)."
         )
     return (
         " NON RÉSOLU : deux lignes de dimensions (notice suivante peut-être absorbée) ou numéro "
@@ -1210,7 +1412,9 @@ def _assemble(cfg, client, out, sheet, pages, oai_xml, t0, notes, ref_index, cou
             if xref and xref.search(nt.label):  # renvoi : pas une œuvre
                 n_crossref += 1
                 continue
-            local_id = f"{cfg.id}#{nt.number}{nt.suffix}"
+            local_id = f"{cfg.id}#{number.replace(' ', '')}"
+            if nt.number_uncertain:  # ne pas confondre avec le même numéro lu sûrement
+                local_id += "?"
             if nt.occurrence > 1:  # numéro répété : identifiant distinct
                 local_id += f"~{nt.occurrence}"
             art = Artwork(
@@ -1271,7 +1475,9 @@ def _assemble(cfg, client, out, sheet, pages, oai_xml, t0, notes, ref_index, cou
             artworks.append(art)
             if nt.artist_name:
                 artist_names[art.id] = nt.artist_name
-            if not nt.suffix:  # une légende « n° 60 » ne désigne pas le « 60 bis »
+            if not (
+                nt.suffix or nt.number_uncertain
+            ):  # une légende « n° 60 » ne désigne pas le « 60 bis »
                 art_by_number[nt.number] = art
         for nt in notices:  # numéro répété : une légende ne désigne aucune des deux
             if nt.occurrence > 1:
@@ -1386,6 +1592,8 @@ def _assemble(cfg, client, out, sheet, pages, oai_xml, t0, notes, ref_index, cou
         "notices_without_artist": sum(a.artist_heading is None for a in artworks),
         "suffixed_notices": sum(" " in a.catalogue_number for a in artworks),
         "cross_reference_notices": n_crossref,
+        "number_uncertain": sum("number_uncertain" in a.flags for a in artworks),
+        "attribution_qualified": sum("attribution_qualified" in a.flags for a in artworks),
         "artist_heading_conflicts": sum("artist_heading_conflict" in a.flags for a in artworks),
         "notes": notes,
         **counts,
@@ -1475,6 +1683,8 @@ def _resolve_all(
         text = notice_texts.get(art.id, "")
         heading = artist_names.get(art.id) or art.artist_heading or ""
         artist = re.sub(r"\s*\.\s*\d*\s*$", "", heading) or None
+        if {"attribution_qualified", "artist_incomplete"} & set(art.flags):
+            artist = None  # attribution réservée ou incomplète : pas une preuve
         res = resolve(LocalAttrs(artist=artist, dimensions_cm=local_dimensions_cm(text)), ref_index)
         art.resolution = Resolution(
             status=res.status,
