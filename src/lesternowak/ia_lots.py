@@ -700,6 +700,7 @@ def build_lot_pairs(cfg: LotConfig, client: IAClient, out: Path, root: Path = Pa
     empty_pages: list[int] = []  # sans texte suivi ni image : versos blancs
     rejected: Counter[str] = Counter()
     last = min(cfg.last_page, len(pages))
+    writing: dict[tuple[int, Box], str] = {}  # planches peut-être faites d'écriture seule
     for view in range(cfg.first_page, last + 1):
         lines = [ln for b in pages[view - 1].blocks for ln in b.lines]
         if any(len(ln.text) > cfg.plate_max_line_chars for ln in lines):
@@ -724,6 +725,8 @@ def build_lot_pairs(cfg: LotConfig, client: IAClient, out: Path, root: Path = Pa
             plate = Plate(view, r.bbox, r.score, caption)
             assert plate.caption.text == "" or plate.caption.text in pages[view - 1].text
             plates.append(plate)
+            if r.doubt:
+                writing[(view, r.bbox)] = r.doubt
 
     # vue d'en-tête de chaque notice : candidats d'une planche non résolue, et contrôle d'écart
     head_view: dict[str, int] = {}
@@ -759,6 +762,9 @@ def build_lot_pairs(cfg: LotConfig, client: IAClient, out: Path, root: Path = Pa
             distances.append(abs(plate.view - head_view[key]))
         else:
             expl = why
+        if doubt := writing.get((plate.view, plate.bbox)):
+            status = LinkStatus.unresolved
+            expl += " ; " + doubt
         pid = (
             "pair_"
             + _sha(f"{cfg.identifier}|{plate.view}|{[round(v, 3) for v in plate.bbox]}")[:12]

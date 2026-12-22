@@ -626,9 +626,11 @@ def build_chapter_pairs(
                     evidence=Evidence(
                         mechanism="plate_title",
                         quoted_heading=text,
-                        explanation=expl + " ; non vérifié.",
+                        explanation=expl + (f" ; {r.doubt}" if r.doubt else "") + " ; non vérifié.",
                     ),
-                    status=LinkStatus.machine_proposed if key else LinkStatus.unresolved,
+                    status=LinkStatus.machine_proposed
+                    if key and not r.doubt
+                    else LinkStatus.unresolved,
                     rights=rights,
                     run_id=run.id,
                 )

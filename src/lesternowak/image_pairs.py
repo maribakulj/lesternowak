@@ -233,6 +233,9 @@ def build_pairs(
             }[att.rule]
             if why and why != expl:
                 expl += " ; " + why
+            if r.doubt:
+                status = LinkStatus.unresolved
+                expl += " ; " + r.doubt
             pid = "pair_" + _sha(f"{cfg.identifier}|{view}|{[round(v, 3) for v in r.bbox]}")[:12]
             rel = f"images/{pid}.jpg"
             crop(page, r.bbox).save(out / rel, quality=90)

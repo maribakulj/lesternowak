@@ -43,6 +43,26 @@ BLANK_RANGE = 70  # écart entre les centiles 1 et 99
 EDGE_REACH = MARGIN + 0.02
 EDGE_MAX_WIDTH = 0.12  # petit côté, en part de la largeur (bande verticale) ou de la hauteur
 EDGE_MIN_ASPECT = 3.0  # grand côté / petit côté, en pixels
+# écriture seule (mot de titre, page de texte, lettre manuscrite, registre) : voir `_text_kind`
+LETTERING_COVER = 0.5  # part de la région sous les boîtes des lignes OCR : rejet
+LETTERING_MAX_INK = 0.5  # au-dessus, l'OCR lit du bruit dans une image tonale : rien n'est conclu
+DOUBT_COVER = 0.25  # avec au moins DOUBT_WORDS mots lus : `unresolved`
+DOUBT_WORDS = 3
+DOUBT_MAX_INK = 0.45
+TEXT_DELTA = 35  # niveaux de gris sous le papier : traits francs, pour les profils de lignes
+TEXT_MAX_INK = 0.2  # fond presque entièrement à la couleur du papier
+TEXT_RULE_SHARE = 0.6  # colonne encrée sur cette part de la hauteur : filet de tableau, ôté
+TEXT_ROW_INK = 0.01  # en dessous, la rangée est un interligne
+TEXT_MIN_BAND = 4  # pixels de travail : hauteur minimale d'une ligne
+TEXT_MIN_GAP = 0.10  # part de rangées d'interligne
+TEXT_MIN_CROSSINGS = 6  # traits rencontrés par une rangée (croquis au trait : 3 à 5)
+TEXT_MIN_BANDS = 4  # à 3 lignes, exiger en plus beaucoup d'interligne (TEXT_FEW_GAP)
+TEXT_FEW_GAP = 0.3
+TEXT_BAND_HEIGHT = 0.06  # plus haute ligne, en part de la hauteur de page : rejet
+DOUBT_BAND_HEIGHT = 0.09  # même profil, moins net : `unresolved`
+# tableau manuscrit à filets : traits très nombreux sur un fond presque nu
+TABLE_MAX_INK = 0.1
+TABLE_MIN_CROSSINGS = 20
 STAMP_MAX_AREA = 0.08
 STAMP_WORDS = re.compile(r"(?i)\b(library|biblioth[eè]que|bibliothek|foundations)\b")
 
@@ -52,7 +72,9 @@ class Region:
     bbox: Box
     score: float  # part de cellules encrées dans la boîte (0-1) ; pas une probabilité
     # too_small | thin | text_like | sparse | blank | edge_strip | library_stamp
+    # | lettering | text_lines
     rejected: str | None = None
+    doubt: str = ""  # région gardée mais peut-être faite d'écriture seule : paire `unresolved`
 
 
 def is_text_line(text: str, bbox: Box) -> bool:
@@ -139,7 +161,8 @@ def detect_regions(image: Image.Image, lines: Iterable[tuple[str, Box]]) -> list
         found.append((cbox, _region(cbox, grown, w, h)))
     stamps = [box for text, box in lines if STAMP_WORDS.search(text)]
     regions = [
-        _discard(r, a, stamps) for r in _union_overlapping(_merge(found, erased, grown, w, h))
+        _writing(_discard(r, a, stamps), a, paper, lines)
+        for r in _union_overlapping(_merge(found, erased, grown, w, h))
     ]
     return sorted(regions, key=lambda r: (r.bbox[1], r.bbox[0]))
 
@@ -161,6 +184,69 @@ def _discard(region: Region, gray: np.ndarray, stamps: list[Box]) -> Region:
     ):
         return Region(region.bbox, region.score, "library_stamp")
     return region
+
+
+def _writing(region: Region, gray: np.ndarray, paper: float, lines: list) -> Region:
+    """Écarte, ou marque d'un doute, une région gardée qui n'est faite que d'écriture."""
+    if region.rejected:
+        return region
+    rejected, doubt = _text_kind(region.bbox, gray, paper, lines)
+    return Region(region.bbox, region.score, rejected, doubt)
+
+
+def _text_kind(box: Box, gray: np.ndarray, paper: float, lines: list) -> tuple[str | None, str]:
+    """(motif de rejet, doute). Deux indices, sans modèle : la part de la région que l'OCR lit
+    comme des lignes, et le profil horizontal (lignes d'écriture séparées par du papier). Les deux
+    exigent un fond clair : une gravure à légende garde des tons, un cadre ou un dessin."""
+    x0, y0, x1, y1 = box
+    h, w = gray.shape
+    part = gray[int(y0 * h) : int(y1 * h), int(x0 * w) : int(x1 * w)]
+    ink = float((part < paper - INK_DELTA).mean())
+    cover, words = 0.0, 0
+    for text, (a0, b0, a1, b1) in lines:
+        upright = (a1 - a0) * w < (b1 - b0) * h  # boîte debout : traits pris pour des lettres
+        if not upright and x0 <= (a0 + a1) / 2 <= x1 and y0 <= (b0 + b1) / 2 <= y1:
+            cover += max(0.0, min(a1, x1) - max(a0, x0)) * max(0.0, min(b1, y1) - max(b0, y0))
+            words += sum(len(t) >= 3 and sum(c.isalpha() for c in t) > 0.7 * len(t)
+                         for t in text.split())  # fmt: skip
+    cover = min(1.0, cover / _area(box))
+    # au moins un mot lu : sinon l'OCR a posé ses boîtes sur les traits d'un dessin
+    if words and cover >= LETTERING_COVER and ink < LETTERING_MAX_INK:
+        return "lettering", ""
+    if ink < TEXT_MAX_INK:
+        strokes = part < paper - TEXT_DELTA
+        strokes = strokes[:, strokes.mean(0) < TEXT_RULE_SHARE]
+        if strokes.shape[1]:
+            bands, gap, tallest, crossings = _line_profile(strokes)
+            if bands >= 2 and gap >= TEXT_MIN_GAP and crossings >= TEXT_MIN_CROSSINGS:
+                enough = bands >= TEXT_MIN_BANDS or (bands == 3 and gap >= TEXT_FEW_GAP)
+                if enough and tallest <= TEXT_BAND_HEIGHT * h:
+                    return "text_lines", ""
+                if tallest <= DOUBT_BAND_HEIGHT * h:
+                    return None, "lignes horizontales sur papier nu : écriture seule possible"
+            if bands >= 2 and ink < TABLE_MAX_INK and crossings >= TABLE_MIN_CROSSINGS:
+                return None, "traits fins et nombreux sur papier nu : registre ou tableau possible"
+    if cover >= DOUBT_COVER and words >= DOUBT_WORDS and ink < DOUBT_MAX_INK:
+        return None, "l'OCR lit du texte sur une grande part de la région : écriture seule possible"
+    return None, ""
+
+
+def _line_profile(ink: np.ndarray) -> tuple[int, float, int, float]:
+    """(lignes, part de rangées d'interligne, plus haute ligne en pixels, traits traversés par une
+    rangée : médiane sur les lignes du 9e décile)."""
+    on = ink.mean(1) > TEXT_ROW_INK
+    edges = np.diff(np.r_[0, on.astype(np.int8), 0])
+    starts, ends = np.nonzero(edges == 1)[0], np.nonzero(edges == -1)[0]
+    bands = [(s, e) for s, e in zip(starts, ends, strict=True) if e - s >= TEXT_MIN_BAND]
+    crossings = [
+        np.percentile((np.diff(ink[s:e].astype(np.int8), axis=1) == 1).sum(1), 90) for s, e in bands
+    ]
+    return (
+        len(bands),
+        float((~on).mean()),
+        int((ends - starts).max(initial=0)),
+        float(np.median(crossings)) if crossings else 0.0,
+    )
 
 
 def _edge_strip(box: Box, w: int, h: int) -> bool:

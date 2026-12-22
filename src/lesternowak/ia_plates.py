@@ -617,9 +617,9 @@ def build_plate_pairs(
                     evidence=Evidence(
                         mechanism="plate_number",
                         quoted_heading=plate.number_line,
-                        explanation=expl + " ; non vérifié.",
+                        explanation=expl + (f" ; {r.doubt}" if r.doubt else "") + " ; non vérifié.",
                     ),
-                    status=status,
+                    status=LinkStatus.unresolved if r.doubt else status,
                     rights=plate_image_rights(sheet, plate.number, t0),
                     run_id=run.id,
                 )

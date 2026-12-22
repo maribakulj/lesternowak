@@ -236,3 +236,59 @@ def test_abnormal_image_count_makes_pairs_unresolved():
     image_pairs.mark_abnormal(cfg(), pairs, {})
     assert [p.status == LinkStatus.unresolved for p in pairs] == [True] * 7 + [False] * 3
     assert "médiane" in pairs[0].evidence.explanation
+
+
+def _page_with(draw_region):
+
+    im = Image.new("L", (700, 1000), 235)
+    draw_region(ImageDraw.Draw(im))
+    return im.convert("RGB")
+
+
+def _rows(draw, ys, height=10):
+    """Lignes d'écriture : bâtons serrés, séparés par du papier."""
+    for n, y in enumerate(ys):
+        for x in range(140 + 6 * (n % 2), 560, 12):
+            draw.rectangle([x, y, x + 1, y + height], fill=20)
+
+
+def test_text_lines_on_bare_paper_are_rejected():
+    page = _page_with(lambda d: _rows(d, range(300, 420, 20)))
+    assert [r.rejected for r in detect_regions(page, [])] == ["text_lines"]
+
+
+def test_two_lines_of_writing_are_only_doubtful():
+    page = _page_with(lambda d: _rows(d, (300, 350), height=40))
+    (region,) = [r for r in detect_regions(page, []) if not r.rejected]
+    assert "écriture seule possible" in region.doubt
+
+
+def test_lettering_read_by_ocr_is_rejected_but_needs_a_word():
+    def letters(draw):
+        for x in range(150, 530, 30):
+            draw.rectangle([x, 300, x + 24, 380], outline=20, width=6)
+
+    page = _page_with(letters)
+    box = (150 / 700, 0.3, 540 / 700, 0.38)
+    assert [r.rejected for r in detect_regions(page, [("Crapaud", box)])] == ["lettering"]
+    assert [r.rejected for r in detect_regions(page, [("~ . ^", box)])] == [None]
+
+
+def test_tonal_plate_with_engraved_text_stays_an_image():
+    def plate(draw):
+        draw.rectangle([140, 300, 560, 700], fill=170)
+        _rows(draw, range(320, 680, 24))
+
+    box = (0.2, 0.3, 0.8, 0.7)
+    (region,) = detect_regions(_page_with(plate), [("Une longue légende gravée", box)])
+    assert region.rejected is None and region.doubt == ""
+
+
+def test_line_drawing_is_neither_rejected_nor_doubtful():
+    def drawing(draw):
+        for dx in (0, 90, 180, 270):
+            draw.line([(150 + dx, 300), (250 + dx, 450), (160 + dx, 650)], fill=20, width=8)
+        draw.line([(150, 420), (520, 480)], fill=20, width=8)
+
+    (region,) = detect_regions(_page_with(drawing), [])
+    assert region.rejected is None and region.doubt == ""
