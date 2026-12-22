@@ -12,10 +12,10 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
 - **File de vérification** : régénérée sans Villot 1849
   (`data/review/queue-all.jsonl`, 4 933 éléments dont 740 à l'aveugle).
 - **Volume jamais vu (Lille 1902)** : il a fallu un mode de numérotation et une fiche de config ; ensuite, sur des
-  pages non lues, passages justes 60/60, aucun artiste faux (1 abstention), 5 notices manquées sur 142, au moins 4 numéros
+  pages non lues, passages justes 60/60, artistes justes 133/137 (3 vides, 1 faux non signalé : n° 230), 5 notices manquées sur 142, au moins 4 numéros
   faux sur 137 non signalés. 200 passages utilisables (155 œuvres) sur 70 pages. **Pages après la vue 98 réservées :
   ne pas les lire avant une nouvelle mesure.** Lille n'est pas encore dans la file de vérification.
-- **Prochain pas** : signaler les numéros douteux et tolérer un caractère parasite autour du numéro, puis mesurer sur la
+- **Prochain pas** : corriger « Œ » et « Attribué à ce maître », signaler les numéros douteux et tolérer un caractère parasite autour du numéro, puis mesurer sur la
   fin de Lille ; confirmation humaine d'un échantillon.
 - **Conteneur renouvelé le 2026-12-14** : `data/` perdu ; seule la tranche Terracottas est
   régénérée. Reconstruit le jour même : Villot 1875, Villot 1849, Berthomieu, Rococo, Delteil, puis

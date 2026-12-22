@@ -122,7 +122,14 @@ Ces choix ont été faits sur les pages 0–38 du texte brut (vues ≤ 50), puis
 - **Numéros faux** : au moins 4 notices sur 137 (repérées par la suite des numéros, non contrôlées une à une). « l338 » lu 1338 au lieu de 338 ; 06, 07 et 08 (Flandrin), dont le premier
   chiffre manque, probablement 306 à 308. Le passage et le titre sont justes, mais une concordance par numéro
   échouerait. Rien ne le signale aujourd'hui.
-- **Artiste absent** : les trois notices Flandrin (intitulé lu « PLANDRIN CJEAN-HIPPOLYTE) »).
+- **Artistes, contrôle exhaustif** (137 notices des vues 51–98 comparées aux intitulés imprimés, après une relecture
+  de code indépendante) : 133 justes, 3 vides (Flandrin, intitulé lu « PLANDRIN CJEAN-HIPPOLYTE) »),
+  **1 faux non signalé** : n° 230, « Les vieux primeurs », donné à Pierre-Xavier De Cock au lieu de Jean-Henri
+  De Cœne, car le motif d'intitulé n'admet pas « Œ ». L'échantillon de 60 ne l'avait pas montré. Parmi les
+  justes, un nom est abîmé (n° 310, « RTIN » pour Fortin) et le n° 445 ne garde que Dupré, sans Lami.
+- **Attribution perdue** (vue 40, hors mesure) : n° 76, « Attribué à ce maître », sort comme un Boilly sans réserve.
+- **Risque reproduit sur un exemple fabriqué** : une notice sans dimensions, dont le numéro n'est proche d'aucun
+  autre, est absorbée par la précédente sans signalement. Non observé dans la sortie de Lille.
 - **Contenu** : descriptions courtes (médiane 20 mots), surtout iconographiques. Utilisables sur les 70 pages :
   200 passages pour 155 œuvres (compte automatique).
 
