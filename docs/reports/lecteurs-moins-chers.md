@@ -28,3 +28,11 @@ on mesure l'accord avec Opus et la capacité à repérer les pièges.
 2. Nouvelle disposition, ou volume où les deux Sonnet divergent ou ratent un piège : lecteurs Opus.
 3. Haiku : seulement en premier filtre sur des volumes faciles, jamais seul pour décider.
 4. Les pièges restent obligatoires : c'est eux qui disent si un lecteur est fiable sur ce volume-là.
+
+## Essai écarté : liaison par la légende lue sous l'image (2026-12-22)
+
+Règle `caption_text_match` (OCR sous l'image comparé aux titres et légendes citées des notices voisines, rapidfuzz,
+score ≥ 80, marge ≥ 15). Banc : 420 paires jugées justes, numéro supposé non lu → 7 décisions, 7 justes (couverture
+1,7 %). Appliquée aux 21 tranches Delteil : **0 paire ajoutée** (1 604 images `unresolved` sans aucune ligne de légende
+lue par l'OCR, 504 sans notice nettement en tête). Code non conservé (pas d'architecture sans gain). Les images
+`unresolved` restantes demandent une autre source de preuve (ordre des planches, ou un modèle image-texte local).
