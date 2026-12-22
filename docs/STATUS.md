@@ -5,6 +5,9 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
 
 ## Où on en est (2026-12-22)
 
+- **Export (2026-12-22, 20 h)** : **3 618 paires, 43 volumes** (série Hurll complète : Murillo, Corrège,
+  Michel-Ange, 31/31 justes, 6/6 pièges ; une paire écartée pour une note étrangère en fin de scan). Deux essais de
+  règles pour les images non rattachées écartés faute de gain (`docs/reports/lecteurs-moins-chers.md`).
 - **Export (2026-12-22, 19 h 30)** : **3 588 paires, 39 volumes** (Daumier t.27-29, Barye, Carpeaux, Rodin, Huet :
   78/80 justes, 16/16 pièges). Série Delteil couverte pour tous les tomes repérés d'artistes morts avant 1956.
   Essai de liaison par la légende OCR écarté (0 paire). 3 162 images `unresolved` restent le principal gisement.
