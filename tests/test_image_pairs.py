@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw
 from lesternowak import export, image_pairs
 from lesternowak import ia_djvu as ia
 from lesternowak import ia_numbered as nb
-from lesternowak.models import Decision, ImagePair, LinkStatus
+from lesternowak.models import Decision, Evidence, ImagePair, LinkStatus
 from lesternowak.page_images import (
     NoticeAnchor,
     Region,
@@ -212,3 +212,27 @@ def test_blank_crops_and_library_stamps_are_rejected():
     text = ("PUBLIC LIBRARY", (0.32, 0.62, 0.55, 0.64))
     assert [r.rejected for r in detect_regions(page, [text])] == ["blank", "library_stamp"]
     assert [r.rejected for r in detect_regions(page, [])] == ["blank", None]
+
+
+def test_long_strip_on_page_edge_is_rejected_but_not_inside_the_page():
+    strip = detect_regions(page((640, 30, 679, 970)), [])
+    assert [r.rejected for r in strip] == ["edge_strip"]
+    assert [r.rejected for r in detect_regions(page((300, 100, 345, 800)), [])] == [None]
+
+
+def test_abnormal_image_count_makes_pairs_unresolved():
+    def pair(i, key):
+        return ImagePair.model_construct(
+            id=str(i),
+            artwork_id=key,
+            status=LinkStatus.machine_proposed,
+            evidence=Evidence(
+                mechanism="page_layout:continuation", quoted_heading="", explanation="x"
+            ),
+        )
+
+    pairs = [pair(i, "heavy") for i in range(7)]
+    pairs += [pair(10, "a"), pair(11, "b"), pair(12, "c")]
+    image_pairs.mark_abnormal(cfg(), pairs, {})
+    assert [p.status == LinkStatus.unresolved for p in pairs] == [True] * 7 + [False] * 3
+    assert "médiane" in pairs[0].evidence.explanation

@@ -417,3 +417,56 @@ def test_iter_aic_dump_finds_escaped_accented_artist(tmp_path):
     assert b"L\\u00e9on" in json.dumps(obj, ensure_ascii=True).encode()
     got = list(rf.iter_aic_dump(p, ("Léon".encode(), b"Delteil")))
     assert {o["id"] for o in got} == {1, 2}
+
+
+# --- reprise de la séquence, grands numéros, notice anormale ------------------------------------
+
+
+def numbered(numbers, first=1, last=0):
+    pages = ia.parse_djvu(djvu_xml([[[f"{n}. — PLANCHE DE TEST"] for n in numbers]]))
+    c = cfg()
+    c.first_page, c.last_page, c.first_number, c.last_number = 1, 1, first, last
+    return nb.segment_numbered(pages, c)
+
+
+def test_resync_after_swapped_block_never_duplicates():
+    # pages inversées : 11-13 imprimés avant 4-6, puis la suite ; « 2 » isolé est du bruit
+    entries, _ = numbered([1, 2, 3, 11, 12, 13, 2, 4, 5, 6, 14, 15, 16])
+    assert [e.number for e in entries] == [1, 2, 3, 11, 12, 13, 4, 5, 6, 14, 15, 16]
+    assert [e.number for e in entries if e.resync] == [11, 13, 4, 14]  # zone ambiguë
+    assert nb.missing_numbers(entries) == [7, 8, 9, 10]
+    assert entries[2].followed_by_gap  # 3 -> 11 : 7 à 10 ne sont nulle part
+    assert not entries[5].followed_by_gap  # 13 -> 4 : retour en arrière, pas un trou
+    assert entries[8].followed_by_gap  # 6 -> 14
+
+
+def test_resync_needs_confirmation_and_ignores_serial_misreads():
+    entries, _ = numbered([1, 2, 3, 40, 4, 5])
+    assert [e.number for e in entries] == [1, 2, 3, 4, 5]
+    # 30, 33, 34, 35 lus 80, 83, 84, 85 : la séquence courante reprend, pas de saut
+    entries, _ = numbered([28, 29, 80, 31, 32, 83, 84, 85, 36, 37], first=28)
+    assert [e.number for e in entries] == [28, 29, 31, 32, 36, 37]
+    # une année suivie d'années n'est pas un numéro de notice
+    entries, _ = numbered([1, 2, 1840, 1841, 1842], last=300)
+    assert [e.number for e in entries] == [1, 2]
+
+
+def test_four_digit_numbers_with_daumier_config():
+    c = nb.load_numbered_config(ROOT / "config/catalogues/delteil-1926-daumier.yaml")
+    for n in ("999", "1004"):
+        assert c.header_inline.match(f"{n}. — LE BOEUF GRAS")["num"] == n
+    assert c.header_number_only.match("1011.")["num"] == "1011"
+
+
+def test_abnormal_passage_count_is_unresolved(tmp_path):
+    text = "Texte de commentaire assez long pour devenir un passage de la notice courante."
+    pages = [
+        [["31. — PREMIERE PLANCHE"], [text], ["32. — DEUXIEME PLANCHE"], [text]]
+        + [["33. — TROISIEME PLANCHE"]]
+        + [[f"{text} Ligne {i}."] for i in range(41)]
+    ]
+    report, out = build_pages(tmp_path, pages, 31, 33, None)
+    assert len(report["notices_abnormal_passages"]) == 1
+    links = export.read_jsonl(out / "links.jsonl", Link)
+    heavy = [lk for lk in links if lk.status == LinkStatus.unresolved]
+    assert len(heavy) == 41 and "médiane" in heavy[0].evidence[0].explanation

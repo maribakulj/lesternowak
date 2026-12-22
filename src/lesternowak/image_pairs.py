@@ -107,6 +107,32 @@ def contact_sheet(out: Path, pairs: list[ImagePair], labels: dict[str, str]) -> 
     return path
 
 
+def mark_abnormal(
+    cfg: nb.NumberedConfig, pairs: list[ImagePair], spans_of: dict[str, list[str]]
+) -> None:
+    """Paires d'une notice anormalement chargée (images ou passages) : `unresolved`."""
+    images = Counter(p.artwork_id for p in pairs if p.artwork_id)
+    max_images = nb.abnormal_limit(list(images.values()), cfg.image_floor, cfg.image_factor)
+    max_spans = nb.abnormal_limit(
+        [len(v) for v in spans_of.values()], cfg.passage_floor, cfg.passage_factor
+    )
+    for p in pairs:
+        if not p.artwork_id:
+            continue
+        why = []
+        if images[p.artwork_id] > max_images:
+            why.append(f"{images[p.artwork_id]} images (limite {max_images:g})")
+        if len(spans_of.get(p.artwork_id, [])) > max_spans:
+            why.append(f"{len(spans_of[p.artwork_id])} passages (limite {max_spans:g})")
+        if why:
+            p.status = LinkStatus.unresolved
+            p.evidence.explanation += (
+                " Notice anormalement chargée par rapport à la médiane du volume : "
+                + ", ".join(why)
+                + " ; pages de lettrage ou de table probablement absorbées."
+            )
+
+
 def build_pairs(
     cfg: nb.NumberedConfig, client: IAClient, out: Path, root: Path = Path(".")
 ) -> dict:
@@ -235,6 +261,7 @@ def build_pairs(
                 )
             )
 
+    mark_abnormal(cfg, pairs, spans_of)
     triaged = {i: triage.classify(spans[i], rules) for p in pairs for i in p.span_ids}
     for p in pairs:
         p.passages = [triaged[i] for i in p.span_ids]

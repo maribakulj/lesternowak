@@ -39,6 +39,10 @@ SAME_ROW = 0.02  # deux en-têtes à la même hauteur : notices côte à côte
 BLANK_STD = 13
 BLANK_RANGE = 70  # écart entre les centiles 1 et 99
 # tampon de bibliothèque : petite région dont l'écriture nomme une bibliothèque
+# tranche du livre, reliure, ombre : bande très allongée qui touche la limite de la zone analysée
+EDGE_REACH = MARGIN + 0.02
+EDGE_MAX_WIDTH = 0.12  # petit côté, en part de la largeur (bande verticale) ou de la hauteur
+EDGE_MIN_ASPECT = 3.0  # grand côté / petit côté, en pixels
 STAMP_MAX_AREA = 0.08
 STAMP_WORDS = re.compile(r"(?i)\b(library|biblioth[eè]que|bibliothek|foundations)\b")
 
@@ -47,7 +51,7 @@ STAMP_WORDS = re.compile(r"(?i)\b(library|biblioth[eè]que|bibliothek|foundation
 class Region:
     bbox: Box
     score: float  # part de cellules encrées dans la boîte (0-1) ; pas une probabilité
-    # too_small | thin | text_like | sparse | blank | library_stamp
+    # too_small | thin | text_like | sparse | blank | edge_strip | library_stamp
     rejected: str | None = None
 
 
@@ -141,7 +145,7 @@ def detect_regions(image: Image.Image, lines: Iterable[tuple[str, Box]]) -> list
 
 
 def _discard(region: Region, gray: np.ndarray, stamps: list[Box]) -> Region:
-    """Écarte d'une région gardée les découpes vides et les tampons de bibliothèque."""
+    """Écarte d'une région gardée les découpes vides, les bandes de bord et les tampons."""
     if region.rejected:
         return region
     x0, y0, x1, y1 = region.bbox
@@ -150,11 +154,24 @@ def _discard(region: Region, gray: np.ndarray, stamps: list[Box]) -> Region:
     low, high = np.percentile(part, (1, 99))
     if part.std() < BLANK_STD and high - low < BLANK_RANGE:
         return Region(region.bbox, region.score, "blank")
+    if _edge_strip(region.bbox, w, h):
+        return Region(region.bbox, region.score, "edge_strip")
     if _area(region.bbox) < STAMP_MAX_AREA and any(
         x0 <= (s[0] + s[2]) / 2 <= x1 and y0 <= (s[1] + s[3]) / 2 <= y1 for s in stamps
     ):
         return Region(region.bbox, region.score, "library_stamp")
     return region
+
+
+def _edge_strip(box: Box, w: int, h: int) -> bool:
+    """Bande étroite et longue collée au bord gauche/droit (ou haut/bas) de la page."""
+    x0, y0, x1, y1 = box
+    wide, high = (x1 - x0) * w, (y1 - y0) * h
+    side = x0 <= EDGE_REACH or x1 >= 1 - EDGE_REACH
+    end = y0 <= EDGE_REACH or y1 >= 1 - EDGE_REACH
+    return (side and x1 - x0 <= EDGE_MAX_WIDTH and high >= EDGE_MIN_ASPECT * wide) or (
+        end and y1 - y0 <= EDGE_MAX_WIDTH and wide >= EDGE_MIN_ASPECT * high
+    )
 
 
 def _area(b: Box) -> float:

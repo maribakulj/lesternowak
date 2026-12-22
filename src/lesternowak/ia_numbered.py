@@ -10,6 +10,12 @@ Règles (E1, structure de notice) :
 - le numéro n'est jamais lu aveuglément : il est **validé par la séquence croissante** (supérieur au
   dernier numéro accepté, écart borné). Un en-tête hors séquence est du bruit (folio, liste de
   copies) et n'ouvre pas de notice ; un numéro sauté est consigné (`missing_numbers`) ;
+- **resynchronisation** : un numéro hors fenêtre (trou long, pages inversées) n'est accepté que si
+  les candidats suivants prolongent la séquence à partir de lui (`RESYNC_*`) et qu'il n'a jamais été
+  accepté ; la notice reprise est suspecte (numéro non exporté, liens `unresolved`), ainsi que la
+  précédente en cas de retour en arrière ;
+- une notice qui reçoit bien plus de passages que la médiane du volume (`abnormal_limit`) a sans
+  doute absorbé une table ou des pages sans en-tête : ses liens sont `unresolved` ;
 - une notice **suivie d'un trou** de numérotation peut avoir absorbé le texte de la notice perdue :
   ses liens sont `unresolved` (ADR 0003, décision 4), non proposés ;
 - les blocs de la notice deviennent des passages : états, commentaires (liés à l'estampe de la
@@ -29,6 +35,7 @@ from __future__ import annotations
 import itertools
 import json
 import re
+import statistics
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -73,6 +80,16 @@ IMAGE_ACTIONS = (
 )
 LINKED_KINDS = ("state", "commentary")
 
+# resynchronisation : le candidat hors fenêtre doit être suivi, parmi les RESYNC_LOOKAHEAD
+# candidats suivants, d'au moins RESYNC_FOLLOWERS numéros inédits qui le prolongent pas à pas
+RESYNC_LOOKAHEAD = 8
+RESYNC_FOLLOWERS = 2
+RESYNC_STEP = 3
+# ... et, pour un saut en avant, aucun des RESYNC_GUARD candidats suivants ne reprend la séquence
+# courante (sinon : numéros mal lus en série, ex. 3 lu 8, et non un saut)
+RESYNC_GUARD = 3
+RESYNC_MAX_JUMP = 100  # au-delà : une année, un prix ou un renvoi, pas un numéro de notice
+
 
 # --- configuration -----------------------------------------------------------------------------
 
@@ -102,6 +119,13 @@ class NumberedConfig:
     last_number: int = 0  # dernier numéro annoncé par le volume (0 : inconnu)
     min_chars: int = 25
     min_letter_share: float = 0.55
+    # notice anormale : plus de max(plancher, facteur x médiane du volume). Les planchers sont
+    # au-dessus des maxima observés sur des notices saines (32 passages, Corot ; 6 images d'états,
+    # Meryon n° 34) : la règle ne vise que les absorptions massives.
+    passage_floor: int = 40
+    passage_factor: float = 6.0
+    image_floor: int = 6
+    image_factor: float = 4.0
     min_plausible_share: float = 0.55  # part de jetons plausibles (voir `token_plausibility`)
     max_symbol_share: float = 0.04  # part de symboles d'OCR parasite (^ * ■ © | ~ ...)
     short_block: int = 40
@@ -145,6 +169,10 @@ def load_numbered_config(path: Path) -> NumberedConfig:
         min_plausible_share=float(sg.get("min_plausible_share", 0.55)),
         max_symbol_share=float(sg.get("max_symbol_share", 0.04)),
         short_block=int(sg.get("short_block", 40)),
+        passage_floor=int(sg.get("passage_floor", 40)),
+        passage_factor=float(sg.get("passage_factor", 6.0)),
+        image_floor=int(sg.get("image_floor", 6)),
+        image_factor=float(sg.get("image_factor", 4.0)),
         raw=d,
     )
 
@@ -169,10 +197,11 @@ class Entry:
     followed_by_gap: bool = False
     rejected_after: bool = False  # un en-tête hors séquence suit : numéro suspect
     duplicate: bool = False  # numéro lu deux fois de suite : lequel est vrai est indécidable
+    resync: bool = False  # zone de reprise de la séquence (saut ou retour en arrière)
 
     @property
     def suspect(self) -> bool:
-        return self.rejected_after or self.duplicate
+        return self.rejected_after or self.duplicate or self.resync
 
 
 def _upper_share(s: str, n: int = 8) -> float:
@@ -219,11 +248,46 @@ def _detect(cfg: NumberedConfig, blocks: list[Block], bi: int) -> dict | None:
     return None
 
 
+def _resyncs(
+    cfg: NumberedConfig, cand: dict, following: list[dict], last: int, used: set[int]
+) -> bool:
+    """Le candidat hors fenêtre ouvre-t-il une séquence confirmée par les candidats suivants ?"""
+    n = cand["number"]
+    top = cfg.last_number or float("inf")  # 0 : inconnu
+    if cand["suffix"] or not cfg.first_number <= n <= top or abs(n - last) > RESYNC_MAX_JUMP:
+        return False
+    if used.intersection(range(n, cand["number_end"] + 1)):
+        return False  # jamais de doublon
+    if (
+        n > last
+        and any(  # saut en avant seulement : un retour en arrière reprend sous « last »
+            last < c["number"] <= last + cfg.max_gap and c["number"] not in used
+            for c in following[:RESYNC_GUARD]
+        )
+    ):
+        return False
+    prev, found = cand["number_end"], 0
+    for c in following[:RESYNC_LOOKAHEAD]:
+        m = c["number"]
+        if not c["suffix"] and m not in used and prev < m <= min(prev + RESYNC_STEP, top):
+            prev, found = c["number_end"], found + 1
+    return found >= RESYNC_FOLLOWERS
+
+
 def segment_numbered(pages: list[AltoPage], cfg: NumberedConfig) -> tuple[list[Entry], list[dict]]:
     """Notices validées par la séquence + candidats refusés (bruit)."""
     entries: list[Entry] = []
     rejected: list[dict] = []
     seen: set[tuple[int, str]] = set()
+    used: set[int] = set()  # numéros déjà acceptés
+    # tous les en-têtes de forme valable, dans l'ordre du volume (confirmation des reprises)
+    shaped: dict[tuple[int, int], dict] = {}
+    for pi in range(cfg.first_page - 1, min(cfg.last_page, len(pages))):
+        for bi in range(len(pages[pi].blocks)):
+            if (c := _detect(cfg, pages[pi].blocks, bi)) is not None:
+                shaped[pi, bi] = c
+    ordered = list(shaped.values())
+    rank = {k: i for i, k in enumerate(shaped)}
     cur: Entry | None = None
     between = False
     for pi in range(cfg.first_page - 1, min(cfg.last_page, len(pages))):
@@ -237,7 +301,7 @@ def segment_numbered(pages: list[AltoPage], cfg: NumberedConfig) -> tuple[list[E
             if cfg.section_break.search(head):
                 cur, between = None, True
                 continue
-            cand = _detect(cfg, blocks, bi)
+            cand = shaped.get((pi, bi))
             if cand is not None:
                 n, sfx = cand["number"], cand["suffix"]
                 last = entries[-1].number_end if entries else cfg.first_number - 1
@@ -248,8 +312,17 @@ def segment_numbered(pages: list[AltoPage], cfg: NumberedConfig) -> tuple[list[E
                 # deux notices sont ouvertes et marquées suspectes (numéro non exporté, liens
                 # `unresolved`), au lieu de garder la première et de jeter la seconde.
                 dup = bool(entries) and not sfx and not entries[-1].suffix and n == last
-                if (ok and (n, sfx) not in seen) or dup:
+                numbers = set(range(n, cand["number_end"] + 1))
+                fresh = (n, sfx) not in seen and (bool(sfx) or not used & numbers)
+                # hors fenêtre : trou long ou pages dans le désordre, confirmés par la suite
+                resync = (
+                    not ok
+                    and not dup
+                    and _resyncs(cfg, cand, ordered[rank[pi, bi] + 1 :], last, used)
+                )
+                if (ok and fresh) or dup or resync:
                     seen.add((n, sfx))
+                    used |= numbers
                     tp = pi
                     n2 = cand["number_end"]
                     cur = Entry(
@@ -265,6 +338,13 @@ def segment_numbered(pages: list[AltoPage], cfg: NumberedConfig) -> tuple[list[E
                         cand["title_span"],
                         cand["title"],
                     )
+                    if resync:
+                        cur.resync = True
+                        if entries and n < last:  # retour en arrière : les deux côtés
+                            entries[-1].resync = True
+                        rejected.append(
+                            {"view": pi + 1, "text": head[:80], "number": n, "resync": True}
+                        )
                     if dup:
                         cur.duplicate = True
                         entries[-1].duplicate = True
@@ -290,7 +370,8 @@ def segment_numbered(pages: list[AltoPage], cfg: NumberedConfig) -> tuple[list[E
             if cur is not None and not between:
                 cur.body.append((pi, bi, blk))
     for a, b in itertools.pairwise(entries):
-        a.followed_by_gap = b.number - a.number_end > 1
+        # trou : un numéro intermédiaire n'est porté par aucune notice du volume
+        a.followed_by_gap = any(n not in used for n in range(a.number_end + 1, b.number))
     return entries, rejected
 
 
@@ -308,7 +389,12 @@ def suspect_numbers(entries: list[Entry]) -> list[int]:
 
 def missing_numbers(entries: list[Entry]) -> list[int]:
     got = {n for e in entries for n in range(e.number, e.number_end + 1)}
-    return [n for n in range(entries[0].number, entries[-1].number + 1) if n not in got]
+    return [n for n in range(min(got), max(got) + 1) if n not in got]
+
+
+def abnormal_limit(counts: list[int], floor: int, factor: float) -> float:
+    """Au-delà de ce nombre, une notice reçoit anormalement plus que la médiane du volume."""
+    return max(floor, factor * statistics.median(counts)) if counts else float(floor)
 
 
 def classify_blocks(cfg: NumberedConfig, text: str, leading: bool) -> str:
@@ -626,6 +712,9 @@ def build_numbered_volume(
                 out_list.append((spans[sid], kind))
         notice_links[a_id] = out_list
 
+    counts = [len(v) for v in notice_links.values() if v]
+    limit = abnormal_limit(counts, cfg.passage_floor, cfg.passage_factor)
+    abnormal = {a for a, v in notice_links.items() if len(v) > limit}
     res_by_art = {r["artwork_id"]: r for r in resolutions}
     ref_by_id = {r.ref_id: r for r in refs or []}
     for art in artworks:
@@ -640,6 +729,9 @@ def build_numbered_volume(
         else:
             rights += aic_image_rights(None, t0)
         gap = bool(art.flags)
+        heavy = art.id in abnormal
+        if heavy:
+            art.flags.append("abnormal_passage_count")
         for sp, kind in notice_links[art.id]:
             expl = (
                 f"E1 : passage ({kind}) de la notice « {art.local_label} » (numéro "
@@ -650,6 +742,12 @@ def build_numbered_volume(
                 expl += (
                     " Numérotation trouée ou suspecte juste après cette notice : le passage a pu "
                     "appartenir à une notice dont l'en-tête n'a pas été lu ; lien non proposé."
+                )
+            if heavy:
+                expl += (
+                    f" La notice reçoit {len(notice_links[art.id])} passages, au-delà de "
+                    f"{limit:g} (médiane du volume) : table ou pages sans en-tête probablement "
+                    "absorbées ; lien non proposé."
                 )
             links.append(
                 Link(
@@ -664,7 +762,7 @@ def build_numbered_volume(
                             explanation=expl,
                         )
                     ],
-                    status=LinkStatus.unresolved if gap else LinkStatus.machine_proposed,
+                    status=LinkStatus.unresolved if gap or heavy else LinkStatus.machine_proposed,
                     rights=rights,
                     run_id=run.id,
                 )
@@ -713,8 +811,12 @@ def build_numbered_volume(
             for e in entries
             if e.suspect
         ],
+        "resynchronisations": sum(1 for r in rejected if r.get("resync")),
+        "notices_abnormal_passages": [
+            a.local_label for a in artworks if "abnormal_passage_count" in a.flags
+        ],
         "suffixed_entries": [e.label for e in entries if e.suffix],
-        "rejected_headers_out_of_sequence": len(rejected),
+        "rejected_headers_out_of_sequence": sum(1 for r in rejected if not r.get("resync")),
         "spans": len(spans),
         "spans_by_kind": dict(kinds),
         "spans_low_quality": sum(1 for s in spans.values() if s.quality_flag),
