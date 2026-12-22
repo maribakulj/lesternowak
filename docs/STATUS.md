@@ -5,6 +5,9 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
 
 ## Où on en est (2026-12-22)
 
+- **Export v0 mis à jour (2026-12-22, fin de journée)** : 6 volumes, Hill 1909 (sculptures, anglais) ajouté ; liste
+  fermée Doucet p2 (44 accords, 6/6 pièges « aucune ») ; Hill 60/60 justes, Doucet p2 25/25, Degas 41/45 selon deux
+  lecteurs Opus. Rapports `docs/reports/*-opus.md`. Commande d'export dans `data/exports/pairs-v0/export_report.json`.
 - **Hill 1909, premier volume en anglais, sculpture (2026-12-22, non relu)** : voie `ia_djvu_plates`
   (`config/catalogues/hill-1909.yaml`, `data/slices/hill-1909/`) ; notice « PLATE N » en regard de la planche,
   lien par le numéro lu des deux côtés (`plate_number`), veto si titre contradictoire ou notice à plus de 2 vues.
