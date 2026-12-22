@@ -65,22 +65,37 @@ volumes:
     text_license_or_status: unknown
     pd_status: unknown
     pd_basis: >-
-      droits du texte non établis : notices non signées ; experts nommés à la page de titre : Paulme et B. Lasquin fils, J. Féral, MM. Mannheim. Dates lues le 2026-12-22 sur les notices d'autorité de la BnF
-      (catalogue.bnf.fr, API SRU) : Paulme 1863-1928 (cb103249205), Féral 1874-1944 (cb13301470m), Bottolier-Lasquin, Georges 188.-1932 (cb16647794n, identification avec « B. Lasquin fils » non certaine) ; commissaires-priseurs : BnF Lair-Dubreuil, Fernand 1867-1931 (cb15436643j), Baudoin, Henri 1876-1963 (cb130108558). Mannheim : Jules Mannheim sans dates (18..-19.., cb10363380z) ; un commissaire-priseur est mort en 1963. IdRef injoignable (connexion coupée) ce jour.
+      droits du texte non établis : notices et avertissement non signés ; experts : Paulme, G.
+      Bottolier-Lasquin (« B. Lasquin fils »), J. Féral, MM. Mannheim. Manque : date de mort de Jules
+      Mannheim.
+    agent_note: >-
+      2026-12-22. Texte reste unknown. Auteurs possibles des notices et morts lues : Marius Paulme 1863-1928
+      (BnF cb103249205) ; Georges Bottolier-Lasquin 1884-1932, forme « B.-Lasquin fils » (BnF cb16647794n ;
+      AGORHA 42d38ad5-b300-440a-b682-07a4545c8b14), identification confirmée ; Jules Féral 1874-1944 (BnF
+      cb13301470m) ; « MM. Mannheim » = Louis 1870-1954 (BnF cb16652599t) et Jules, successeurs de Charles en
+      1910 (BnF cb166526397). Jules Mannheim : aucune date de mort (BnF cb10363380z « 18..-19.. » ; AGORHA
+      11ea2173-5213-4841-a887-24f0c6798335 sans dates). Les commissaires-priseurs (Lair-Dubreuil, Baudoin) ne
+      signent aucun texte relevé dans l'OCR : non comptés comme auteurs.
     image_source: "planches imprimées dans le volume ; pas de référentiel externe"
     checked_at: 2026-12-22
     book_images:
-      pd_status: unknown
+      pd_status: yes
       agent_note: >-
-        Ramené de yes à unknown par l'agent principal (2026-12-22) : les artistes des lots n'ont pas été contrôlés un
-        par un (des artistes vivants après 1955 restent possibles). Un `allow` demande ce contrôle.
+        2026-12-22. yes : artistes des 30 paires proposées : Bernin 1598-1680, Boilly 1761-1845, Boizot
+        1743-1809, Boucher 1703-1770, Chardin 1699-1779, Clodion 1738-1814, L.-É. Dubufe 1820-1883, Ingres
+        1780-1867, La Tour 1704-1788, J.-B. Lemoyne 1704-1778, Prud'hon 1758-1823, H. Robert 1733-1808, Roslin
+        1718-1793, Rubens 1577-1640, G. de Saint-Aubin 1724-1780, C. Vanloo 1705-1765, Watteau 1684-1721, Nini
+        1717-1786 (lot 107, intitulé mal lu), École française (lot 65, anonyme ancien). Aucun lot à exclure.
+        Source : notices BnF (catalogue.bnf.fr, API SRU).
       pd_basis: >-
-        planches publiées en 1914 reproduisant des dessins, pastels et peintures d'artistes morts avant 1956 (XVIIIe siècle, et notamment Ingres, Gaillard) ; photographe et atelier de reproduction inconnus
-        (aucune mention relevée sur les pages regardées) ; reproduction fidèle d'une œuvre visuelle du domaine
-        public : aucun droit nouveau sauf création originale (directive (UE) 2019/790, art. 14 ; CPI, art.
-        L. 112-2-1) ; publication anonyme de plus de 110 ans. Limites : liste des artistes non vérifiée lot par lot.
-        Sculptures (lots 85-120, XVIIe-XIXe siècle) : une photographie de sculpture peut être originale ; base
-        retenue, comme pour les autres volumes : durée des œuvres anonymes ou collectives, 70 ans après
+        Planches publiées en 1914 reproduisant les œuvres des lots appariés ; artistes contrôlés un par un le
+        2026-12-22, tous morts avant 1956 ; photographe et atelier de reproduction inconnus (aucune mention
+        relevée sur les pages regardées) ; reproduction fidèle d'une œuvre visuelle du domaine public : aucun
+        droit nouveau sauf création originale (directive (UE) 2019/790, art. 14 ; CPI, art. L. 112-2-1) ;
+        publication anonyme de plus de 110 ans. Limites : contrôle borné aux lots des paires machine_proposed
+        (planches des paires non résolues non contrôlées) ; les attributions sont celles du catalogue et
+        l'appariement n'est pas validé par une personne. Sculptures (lots 89-107) : une photographie de
+        sculpture peut être originale ; base retenue : publication anonyme ou collective, 70 ans après
         publication (CPI, art. L. 123-3) ; photographes non recherchés.
       evidence_url: "https://archive.org/metadata/cataloguedesdess00gale"
       checked_at: 2026-12-22
@@ -96,22 +111,32 @@ volumes:
     url: "https://archive.org/details/cataloguedesdess00unse"
     djvu_url: "https://archive.org/download/cataloguedesdess00unse/cataloguedesdess00unse_djvu.xml"
     evidence_url: "https://archive.org/metadata/cataloguedesdess00unse"
-    text_license_or_status: unknown
-    pd_status: unknown
+    text_license_or_status: allow
+    pd_status: yes
     pd_basis: >-
-      droits du texte non établis : notices non signées ; experts : MM. Durand-Ruel et fils, Hector Brame. Dates lues le 2026-12-22 sur les notices d'autorité de la BnF
-      (catalogue.bnf.fr, API SRU) : Brame 1866-1936 (cb154362694), Paul Durand-Ruel 1831-1922 (cb12531344m) ; commissaires-priseurs : BnF Lair-Dubreuil, Fernand 1867-1931 (cb15436643j), Baudoin, Henri 1876-1963 (cb130108558). Les « fils » Durand-Ruel : dates non lues ; un commissaire-priseur est mort en 1963. IdRef injoignable (connexion coupée) ce jour.
+      texte en domaine public : notices non signées des experts Durand-Ruel et fils (Paul 1831-1922, Joseph
+      1862-1928, Georges 1866-1931) et Hector Brame (1866-1936) ; tous morts avant 1956.
+    agent_note: >-
+      2026-12-22. allow : Brame 1866-1936 (BnF cb154362694) ; Paul Durand-Ruel 1831-1922 (BnF cb12531344m) ;
+      Georges Durand-Ruel 1866-1931 (AGORHA 592611ef-18ad-494d-b4a4-a755454e3901) ; Joseph Durand-Ruel
+      1862-1928 (université de Glasgow, whistlerpaintings.gla.ac.uk/catalogue/biog/?nid=DuraJ). Aucune préface
+      ni signature relevée dans l'OCR ; Lair-Dubreuil et Baudoin ne signent aucun texte relevé.
     image_source: "planches imprimées dans le volume ; pas de référentiel externe"
     checked_at: 2026-12-22
     book_images:
-      pd_status: unknown
+      pd_status: yes
       agent_note: >-
-        Ramené de yes à unknown par l'agent principal (2026-12-22) : les artistes des lots n'ont pas été contrôlés un
-        par un (des artistes vivants après 1955 restent possibles). Un `allow` demande ce contrôle.
+        2026-12-22. yes : artistes des 15 paires proposées : Corot 1796-1875, Daumier 1808-1879, Degas
+        1834-1917, Delacroix 1798-1863, Guardi 1712-1793, Jongkind 1819-1891, J.-F. Millet 1814-1875 (dont lot
+        229, intitulé mal lu « MELLE »), Louis Vigée 1715-1767. Source : notices BnF (catalogue.bnf.fr, API
+        SRU). Aucun lot à exclure.
       pd_basis: >-
-        planches publiées en 1912 reproduisant des dessins, aquarelles et pastels d'artistes morts avant 1956 (annoncés à la page de titre : de Barye à Tiepolo, dont Forain 1931, Cassatt 1926) ; photographe et atelier de reproduction inconnus
-        (aucune mention relevée sur les pages regardées) ; reproduction fidèle d'une œuvre visuelle du domaine
-        public : aucun droit nouveau sauf création originale (directive (UE) 2019/790, art. 14 ; CPI, art.
-        L. 112-2-1) ; publication anonyme de plus de 110 ans. Limites : liste des artistes lue sur la page de titre seulement, non vérifiée lot par lot.
+        Planches publiées en 1912 reproduisant les œuvres des lots appariés ; artistes contrôlés un par un le
+        2026-12-22, tous morts avant 1956 ; photographe et atelier de reproduction inconnus (aucune mention
+        relevée sur les pages regardées) ; reproduction fidèle d'une œuvre visuelle du domaine public : aucun
+        droit nouveau sauf création originale (directive (UE) 2019/790, art. 14 ; CPI, art. L. 112-2-1) ;
+        publication anonyme de plus de 110 ans. Limites : contrôle borné aux lots des paires machine_proposed
+        (planches des paires non résolues non contrôlées) ; les attributions sont celles du catalogue et
+        l'appariement n'est pas validé par une personne.
       evidence_url: "https://archive.org/metadata/cataloguedesdess00unse"
       checked_at: 2026-12-22

@@ -475,20 +475,39 @@ volumes:
     text_license_or_status: unknown
     pd_status: unknown
     pd_basis: >-
-      droits du texte non établis : notices non signées (experts : J. Féral pour les tableaux, MM. Mannheim et Henri Léman pour les objets) ; préface d'Émile Bertaux ; avant-propos biographique sans signature relevée. Dates lues le 2026-12-22 sur les notices d'autorité de la BnF
-      (catalogue.bnf.fr, API SRU) : Bertaux 1869-1917 (cb12589810n ; id.loc.gov n80040633), Féral 1874-1944 (cb13301470m), Leman 1888-195.? (cb15436697g) ; commissaires-priseurs : BnF Lair-Dubreuil, Fernand 1867-1931 (cb15436643j), Baudoin, Henri 1876-1963 (cb130108558). Mannheim sans dates ; Leman mort dans les années 1950, année non lue. IdRef injoignable (connexion coupée) ce jour.
+      droits du texte non établis : préface signée Émile Bertaux ; notices non signées (J. Féral pour les
+      tableaux, MM. Mannheim et H. Leman pour les objets). Manque : date de mort de Jules Mannheim ; année
+      exacte de mort de Leman.
+    agent_note: >-
+      2026-12-22. Texte reste unknown. Lus : Bertaux 1869-1917 (BnF cb12589810n) ; Féral 1874-1944 (BnF
+      cb13301470m) ; Louis Mannheim 1870-1954 (BnF cb16652599t) ; Jules Mannheim sans date de mort (BnF
+      cb10363380z ; AGORHA 11ea2173-5213-4841-a887-24f0c6798335) ; Henri Leman 1888-195.? (BnF cb15436697g) et
+      « 1888 - vers 1950 » (AGORHA 1b2e3912-6b95-4c89-9266-f76027ae1a52) : mort avant 1956 probable, non
+      certaine. La préface est signée en fin de texte ; aucun avant-propos distinct relevé. Lair-Dubreuil ne
+      signe aucun texte relevé. Les lots 1-86 (tableaux, dessins) relèvent de l'expert Féral : un droit borné
+      à la préface et à ces notices serait une décision à part, non prise ici.
     image_source: "planches imprimées dans le volume ; pas de référentiel externe"
     checked_at: 2026-12-22
     book_images:
-      pd_status: unknown
+      pd_status: yes
       agent_note: >-
-        Ramené de yes à unknown par l'agent principal (2026-12-22) : les artistes des lots n'ont pas été contrôlés un
-        par un (des artistes vivants après 1955 restent possibles). Un `allow` demande ce contrôle.
+        2026-12-22. yes : artistes des 32 paires proposées : Fra Angelico 1400?-1455, Bles 1480?-1550?, Borrassa
+        1360?-1424?, Botticelli 1444-1510, A. Bouts 1455?-1549, Cariani (14..?-15..?), attribué à P. Cavallini
+        1240?-13.., J.-C. Cazin 1841-1901, Corneille de Lyon 1500?-1575, Dumonstier (XVIe-XVIIe s.), Van Eyck
+        1390?-1441, Greuze 1725-1805, H. Holbein (mort en 1524 ou 1543), C. Janssens 1593-1664?, Malouel
+        137.-1415, Piero della Francesca 1416?-1492, Piero di Cosimo 1462-1522, Pinturicchio 1454-1513, Puvis de
+        Chavannes 1824-1898, Rembrandt 1606-1669 (notices BnF (catalogue.bnf.fr, API SRU)) ; Sellaio
+        1441/1442-1493 (id.loc.gov nr00034063) ; Zanobi Machiavelli v. 1418-1479 et N. de Neufchâtel, actif
+        1561-1567 (nationalgallery.org.uk/artists) ; Compagno di Pesellino et écoles anglaise, de Bruges,
+        florentine, française : anonymes anciens. Aucun lot à exclure.
       pd_basis: >-
-        planches publiées en 1913 reproduisant des tableaux et dessins d'artistes morts avant 1956 (écoles anciennes ; modernes : Delacroix, Corot, Ingres, Puvis de Chavannes, Carrière, Cazin, etc.) ; photographe et atelier de reproduction inconnus
-        (aucune mention relevée sur les pages regardées) ; reproduction fidèle d'une œuvre visuelle du domaine
-        public : aucun droit nouveau sauf création originale (directive (UE) 2019/790, art. 14 ; CPI, art.
-        L. 112-2-1) ; publication anonyme de plus de 110 ans. Limites : liste des artistes non vérifiée lot par lot ; numérisation du Metropolitan Museum.
+        Planches publiées en 1913 reproduisant les œuvres des lots appariés ; artistes contrôlés un par un le
+        2026-12-22, tous morts avant 1956 ; photographe et atelier de reproduction inconnus (aucune mention
+        relevée sur les pages regardées) ; reproduction fidèle d'une œuvre visuelle du domaine public : aucun
+        droit nouveau sauf création originale (directive (UE) 2019/790, art. 14 ; CPI, art. L. 112-2-1) ;
+        publication anonyme de plus de 110 ans. Limites : contrôle borné aux lots des paires machine_proposed
+        (planches des paires non résolues non contrôlées) ; les attributions sont celles du catalogue et
+        l'appariement n'est pas validé par une personne.
       evidence_url: "https://archive.org/metadata/cataloguedestabl00gale_16"
       checked_at: 2026-12-22
 
@@ -503,22 +522,38 @@ volumes:
     url: "https://archive.org/details/cataloguedestabl00unse_0"
     djvu_url: "https://archive.org/download/cataloguedestabl00unse_0/cataloguedestabl00unse_0_djvu.xml"
     evidence_url: "https://archive.org/metadata/cataloguedestabl00unse_0"
-    text_license_or_status: unknown
-    pd_status: unknown
+    text_license_or_status: allow
+    pd_status: yes
     pd_basis: >-
-      droits du texte non établis : notices non signées (experts : MM. Durand-Ruel et fils, Hector Brame) ; préface signée Arsène Alexandre. Dates lues le 2026-12-22 sur les notices d'autorité de la BnF
-      (catalogue.bnf.fr, API SRU) : Alexandre 1859-1937 (cb12956187n), Brame 1866-1936 (cb154362694), Paul Durand-Ruel 1831-1922 (cb12531344m) ; commissaires-priseurs : BnF Lair-Dubreuil, Fernand 1867-1931 (cb15436643j), Baudoin, Henri 1876-1963 (cb130108558). Les « fils » Durand-Ruel (Joseph, George) : notices non trouvées, dates non lues ; un commissaire-priseur est mort en 1963. IdRef injoignable (connexion coupée) ce jour.
+      texte en domaine public : préface d'Arsène Alexandre (1859-1937) ; notices non signées des experts
+      Durand-Ruel et fils (Paul 1831-1922, Joseph 1862-1928, Georges 1866-1931) et Hector Brame (1866-1936) ;
+      tous morts avant 1956.
+    agent_note: >-
+      2026-12-22. allow : Alexandre 1859-1937 (BnF cb12956187n) ; Brame 1866-1936 (BnF cb154362694) ; Paul
+      Durand-Ruel 1831-1922 (BnF cb12531344m) ; Georges Durand-Ruel 1866-1931 (AGORHA
+      592611ef-18ad-494d-b4a4-a755454e3901) ; Joseph Durand-Ruel 1862-1928 (université de Glasgow,
+      whistlerpaintings.gla.ac.uk/catalogue/biog/?nid=DuraJ). Le troisième fils, Charles, mort en 1892 (même
+      page de résultats, non retenu comme auteur). Seule signature relevée dans l'OCR : « Arsène Alexandre » ;
+      Lair-Dubreuil et Baudoin (1876-1963) ne signent aucun texte relevé.
     image_source: "planches imprimées dans le volume ; pas de référentiel externe"
     checked_at: 2026-12-22
     book_images:
-      pd_status: unknown
+      pd_status: yes
       agent_note: >-
-        Ramené de yes à unknown par l'agent principal (2026-12-22) : les artistes des lots n'ont pas été contrôlés un
-        par un (des artistes vivants après 1955 restent possibles). Un `allow` demande ce contrôle.
+        2026-12-22. yes : artistes des 35 paires proposées : Delacroix 1798-1863, Corot 1796-1875, Daumier
+        1808-1879, Degas 1834-1917, Forain 1852-1931, Fragonard 1732-1806, Greco 1541?-1614, Andrea di Luigi
+        (L'Ingegno) 1470?-1516, Jeaurat 1699-1789, Velazquez 1599-1660, J.-F. Millet 1814-1875, Prud'hon
+        1758-1823, Ribera 1591?-1652?, Ricard 1823-1873, Tiepolo 1696-1770, B. Strigel 1460?-1528, Tassaert
+        1800-1874, H. Robert 1733-1808, Pissarro 1830-1903 (lot 261) (notices BnF (catalogue.bnf.fr, API SRU)) ;
+        École hollandaise (lot 32) : anonyme ancien. Lot 59 : nom mal lu (« COTE (Guillaume) »), aucune notice
+        d'autorité trouvée ; dates imprimées au catalogue 1771-1836, traité comme ancien. Aucun lot à exclure.
       pd_basis: >-
-        planches publiées en 1912 reproduisant des tableaux d'artistes morts avant 1956 (annoncés à la page de titre : de Boilly à Vélasquez et de Boudin à Toulouse-Lautrec, dont Forain 1931, Monet 1926) ; photographe et atelier de reproduction inconnus
-        (aucune mention relevée sur les pages regardées) ; reproduction fidèle d'une œuvre visuelle du domaine
-        public : aucun droit nouveau sauf création originale (directive (UE) 2019/790, art. 14 ; CPI, art.
-        L. 112-2-1) ; publication anonyme de plus de 110 ans. Limites : liste des artistes lue sur la page de titre seulement, non vérifiée lot par lot.
+        Planches publiées en 1912 reproduisant les œuvres des lots appariés ; artistes contrôlés un par un le
+        2026-12-22, tous morts avant 1956 ; photographe et atelier de reproduction inconnus (aucune mention
+        relevée sur les pages regardées) ; reproduction fidèle d'une œuvre visuelle du domaine public : aucun
+        droit nouveau sauf création originale (directive (UE) 2019/790, art. 14 ; CPI, art. L. 112-2-1) ;
+        publication anonyme de plus de 110 ans. Limites : contrôle borné aux lots des paires machine_proposed
+        (planches des paires non résolues non contrôlées) ; les attributions sont celles du catalogue et
+        l'appariement n'est pas validé par une personne.
       evidence_url: "https://archive.org/metadata/cataloguedestabl00unse_0"
       checked_at: 2026-12-22
