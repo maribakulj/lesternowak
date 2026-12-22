@@ -54,3 +54,11 @@ redonné à un lecteur Sonnet avec la même consigne (accord positif, jamais par
 - Sur les 6 planches non tranchées par Opus : Sonnet s'abstient aussi (5 `none`, 1 `unsure`).
 
 Conclusion : la liste fermée peut être confiée à deux lecteurs Sonnet, pièges obligatoires, Opus en recours.
+
+## Essai écarté : liste fermée pour les volumes Delteil (2026-12-22)
+
+Extension de `closed-list-pack` à la voie numérotée : 2 630 images `unresolved` auraient une liste de candidates
+(≤ 8), mais **seules 54 ont une candidate dont le texte est exportable** : les notices voisines d'un trou de
+numérotation ont elles-mêmes leurs passages en `unresolved` (ils peuvent contenir le texte d'une notice non lue,
+ADR 0003). Le goulot des volumes Delteil est donc le lien notice ↔ texte, pas image ↔ notice. Aucun lecteur lancé,
+code non conservé.
