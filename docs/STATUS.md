@@ -5,6 +5,19 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
 
 ## Où on en est (2026-12-22)
 
+- **But rappelé par le porteur (2026-12-22), à appliquer avant tout le reste** : produire des **paires image de l'œuvre +
+  texte qui parle d'elle**, pour entraîner des modèles. Un lien sans image n'a pas d'intérêt. Un volume entre donc
+  dans le corpus s'il contient les reproductions, ou si l'image libre de l'œuvre peut être retrouvée. Lille 1902,
+  Villot et Berthomieu n'ont pas de reproductions des œuvres : **en pause**, lot de vérification Lille abandonné
+  (le porteur ne souhaite pas juger lui-même ; aucun lien ne devient `validated` pour autant).
+- **Images disponibles aujourd'hui** (œuvres distinctes) : Met 1926 33 (images CC0 du musée), Rococo 21 (mobilier),
+  Mummy Portraits 3. **Delteil/Meryon : le livre reproduit les estampes à côté du texte** ; essai de découpe
+  automatique (hors dépôt, non intégré) : image trouvée pour presque toutes les 100 notices, contrôle à l'œil sur
+  planches-contact, défauts connus : 44 (cadre trop grand), notices à deux images, 74-A sans image, n° 38 dont
+  l'image tombe dans la notice 37. Page d'exemples privée (22 paires) :
+  https://claude.ai/artifact/3nYsx9chvA25yAZmzdM39o
+- **Prochain pas proposé** : intégrer la découpe d'image et la paire image-texte au système (Delteil d'abord), trier
+  les passages (écarter états, ventes, dimensions), puis chercher d'autres catalogues illustrés libres de droits.
 - **Segmentation peinture corrigée et remesurée** (jugements de modèle, pas un gold ; mêmes volumes que les
   réglages) : `docs/reports/peinture-evaluation-modele.md`. Nouveau tirage de 30 liens par volume, passages
   justes : Villot 1875 30, Berthomieu 30, Met 1926 30, **Villot 1849 25** (OCR trop dégradé : artiste laissé
@@ -15,7 +28,7 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
   (193 notices) : passages justes 60/60, aucune notice manquée trouvée, aucun numéro faux non signalé, artistes justes
   185/193 (2 vides, 6 « Inconnu » donnés au peintre précédent). Ce défaut et quatre pages sautées sont corrigés ensuite,
   sans nouvelle mesure. État final : 421 passages utilisables, 329 œuvres.
-- **Lot de vérification Lille prêt, aucune réponse à ce jour** : 40 liens (32 tirés au hasard parmi 416 passages
+- **Lot de vérification Lille (abandonné, aucune réponse)** : 40 liens (32 tirés au hasard parmi 416 passages
   utilisables, graine 20261229 ; 8 choisis parce que délicats, `draw: targeted`), page privée ouvrable sans
   installation : https://claude.ai/artifact/1Vkzw27b4nX8sTcKT5VgVC. Identifiants :
   `reports/peinture/lot-verification-lille.jsonl`. Le taux d'erreur se calcule sur les 32 tirés seulement. Le lien
@@ -23,7 +36,6 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
   jugée à part (`record_check`). Réponses : collection `decisions` de la page, à lire puis importer :
   `lesternowak review-import --queue data/review/lot-lille.jsonl --decisions FICHIER.json --events
   data/review/events.jsonl --annotator NOM` (file du lot : éléments de `gallica_items` dont l'identifiant est listé).
-- **Prochain pas** : réponses du porteur sur ce lot, import, export du gold ; puis un autre volume neuf, de mise en page différente.
 - **Conteneur renouvelé le 2026-12-14** : `data/` perdu ; seule la tranche Terracottas est
   régénérée. Reconstruit le jour même : Villot 1875, Villot 1849, Berthomieu, Rococo, Delteil, puis
   (voie CSV officielle, sans API) référentiel Met, **Met 1926** (1 511 notices, 1 753 liens, 135
