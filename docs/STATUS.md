@@ -5,6 +5,9 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
 
 ## Où on en est (2026-12-22)
 
+- **Export (2026-12-22, 19 h)** : **3 086 paires, 32 volumes** (Daumier t.23-26 ajoutés : 76/80 justes, 1 fausse,
+  16/16 pièges, deux lecteurs Sonnet comparant légende imprimée et légende citée). 2 232 paires `unresolved` restent
+  hors export (abstention : numéro non lu, mise en page ambiguë).
 - **Export (2026-12-22, 18 h)** : **2 590 paires, 28 volumes** (Raffaëlli ajouté après correction des pages à deux
   colonnes : texte de la colonne voisine retiré de 163 notices, dont 7 paires que les lecteurs avaient jugées justes,
   limite des lecteurs notée dans `docs/reports/delteil-serie2-verification-sonnet.md`).
