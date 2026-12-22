@@ -162,6 +162,16 @@ def build_parser() -> argparse.ArgumentParser:
     vs.add_argument("--key", type=Path, required=True)
     vs.add_argument("--reader", type=Path, action="append", required=True, help="deux fois")
     vs.add_argument("--out", type=Path, required=True)
+    cp = sub.add_parser("closed-list-pack", help="planches non lues : paquet en liste fermée")
+    cp.add_argument("--slices", type=Path, nargs="+", required=True)
+    cp.add_argument("--out", type=Path, required=True)
+    cp.add_argument("--decoys", type=int, required=True, help="nombre de pièges")
+    cp.add_argument("--seed", type=int, required=True)
+    cp.add_argument("--max-candidates", type=int, default=6)
+    cs = sub.add_parser("closed-list-score", help="choix commun de deux lecteurs (modèles)")
+    cs.add_argument("--key", type=Path, required=True)
+    cs.add_argument("--reader", type=Path, action="append", required=True, help="deux fois")
+    cs.add_argument("--out", type=Path, required=True)
     xp = sub.add_parser("export-pairs", help="export du jeu de paires image + texte (sans réseau)")
     xp.add_argument("--slices", type=Path, nargs="+", required=True)
     xp.add_argument("--verdicts", type=Path, nargs="*", default=[])
@@ -191,6 +201,32 @@ def cmd_verify_score(args) -> int:
     try:
         rep = verify_pack.score(args.key, args.reader, args.out)
     except (verify_pack.PackError, FileNotFoundError, json.JSONDecodeError) as e:
+        print(f"notation refusée : {e}", file=sys.stderr)
+        return 2
+    print(json.dumps(rep, ensure_ascii=False))
+    return 0
+
+
+def cmd_closed_list_pack(args) -> int:
+    from lesternowak import closed_list
+
+    try:
+        rep = closed_list.build_pack(
+            args.slices, args.out, args.decoys, args.seed, args.max_candidates
+        )
+    except (closed_list.ClosedListError, FileNotFoundError) as e:
+        print(f"paquet refusé : {e}", file=sys.stderr)
+        return 2
+    print(json.dumps(rep, ensure_ascii=False))
+    return 0
+
+
+def cmd_closed_list_score(args) -> int:
+    from lesternowak import closed_list
+
+    try:
+        rep = closed_list.score(args.key, args.reader, args.out)
+    except (closed_list.ClosedListError, FileNotFoundError, json.JSONDecodeError) as e:
         print(f"notation refusée : {e}", file=sys.stderr)
         return 2
     print(json.dumps(rep, ensure_ascii=False))
@@ -582,6 +618,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         "pairs": cmd_pairs,
         "verify-pack": cmd_verify_pack,
         "verify-score": cmd_verify_score,
+        "closed-list-pack": cmd_closed_list_pack,
+        "closed-list-score": cmd_closed_list_score,
         "export-pairs": cmd_export_pairs,
         "review-queue": cmd_review_queue,
         "review-serve": cmd_review_serve,
