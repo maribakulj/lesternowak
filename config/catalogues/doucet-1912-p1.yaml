@@ -1,0 +1,55 @@
+# Catalogue de la vente Jacques Doucet, 1re partie : dessins et pastels du XVIIIe siècle (Paris,
+# Galerie Georges Petit, 5 juin 1912). Notices : Émile Dacier (dessins), Marcel Nicolle (pastels),
+# page de titre vue 13. Copie Internet Archive (Smithsonian), exemplaire annoté à la main (prix,
+# acheteurs). Volume de mise au point. Les reproductions sont des planches hors texte numérotées.
+id: doucet-1912-p1
+source: internet_archive
+identifier: collectionjacque01douc
+route: ia_djvu_lots
+type: sale_catalogue
+language: fre
+rights_sheet: docs/sources/inventory/dessin.yaml
+pages:
+  first: 17    # lot 1 (vues 7-16 : titre, ordre des vacations)
+  last: 297    # vue 294 : planche 91 ; vue 300 : plat de reliure
+entries:
+  catalogue: Doucet 1912 (1)
+segmentation:
+  running_header: 'COLLECTION JAC|DESSINS[,.] PAST'
+  # « BOUCHER », « COCHIN le Fils », « MOREAU l''Aîné », « ÉCOLE FRANÇAISE »
+  artist_line: '^[A-ZÉ]{2,}[a-z]?[A-ZÉÈÇ''-]+(?: (?:TOUR|FRANÇAISE|l[e''’]\S*(?: [A-ZÉ]\S+)?))?$|^LA TOUR$'
+  artist_next: '^[(]|[)]\s*$|SI[EÈ]CLE'
+  header_extra: '^[A-ZÉ][\wÀ-ÿ''.-]+(?: \([^)]*\))?, ?\d|si[eè]cle|mourut|[-+■†]\s?j?-? ?[A-ZÉ]\w+, ?\d'
+  technical_start: '^(Sign[ée]|On lit|Gouache|Sanguine|Pierre|S[ée]pia|Bistre|Aquarelle|Dessin|Crayons?|Mine|Lavis|Encre|Pastel|Fusain|Plume|Aux |Au bas|Au dos|Haut|Rond|Ovale)\b'
+  dimensions: '^.{0,12}\bHaut\s?[.,-]|^.{0,6}\b(Rond|Ovale)[.,]|\bDiam\.'
+  frame_start: '^(Cadres?|Monture)\b'
+  description_min_chars: 55
+  plate_max_line_chars: 30
+  max_gap: 6
+  last_number: 91   # vue 11 : « Dessins… I à 69 / Pastels 70 à 91 »
+  min_chars: 6
+  min_letter_share: 0.55
+
+# Tri des passages (lot I2). Les notices décrivent les œuvres : le paragraphe qui suit le titre est
+# la description. La première règle applicable l'emporte ; sinon `unclassified`.
+passage_triage:
+  - {name: noise_too_short, category: noise, max_letters: 4}
+  - {name: noise_symbols, category: noise, max_letter_share: 0.45}
+  - name: frame
+    category: reference
+    section: frame
+  - name: description_section
+    category: describes
+    section: description
+  - name: technical_sheet
+    category: reference
+    section: technical
+  - name: provenance
+    category: provenance_sale
+    pattern: '^\W{0,3}(Collections? |Ventes? |Provient |Ancienne collection)|\(vente\b|\bn° \d+ de la vente\b|\ba passé en vente\b|\bappartient (à|au)\b'
+  - name: publication_exhibition
+    category: reference
+    pattern: '^\W{0,3}—|^\W{0,3}(Repr\b|Reproduit|Salons? d|Exposition|Gravé|Cf\b|Pendant du|Pour la notice)|^Vraisemblablement le n°'
+  - name: history_and_judgment
+    category: comments
+    pattern: '(?i)\b(esquisse|première (pensée|idée)|étude (pour|de)|variante|sujet|composition|modèle|répétition|artiste|peintre|exécut|tableau|gouache|dessin|pastel|portrait)\b'

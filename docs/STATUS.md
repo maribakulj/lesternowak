@@ -5,6 +5,16 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
 
 ## Où on en est (2026-12-22)
 
+- **Doucet 1912, 1re partie (`collectionjacque01douc`, volume de mise au point)** : voie `ia_djvu_lots`
+  (`config/catalogues/doucet-1912-p1.yaml`, `data/slices/doucet-p1/`) ; notices de lot, reproductions sur planches
+  liées par le numéro imprimé sous l'image (`plate_caption_number`). 96 notices (numéro lu 34, déduit de la séquence
+  59, inconnu 3 : 36 ter, 37, 38) ; 95 images, 48 légendes lues, 46 paires `machine_proposed` (dont 35 avec numéro
+  de notice déduit), 49 `unresolved` : 43 sans aucun texte OCR sous l'image, 4 légendes illisibles, 37 et 38 sans
+  notice. Toute paire proposée est à une vue de sa notice. Tri des passages des paires : 53 descriptions, 42
+  commentaires, 200 références (fiche technique, cadre, bibliographie), 18 provenance, 30 non classés. Contrôle à
+  l'œil d'un agent sur la planche-contact, pas une validation. Limites : planches en travers (images à 90°, légende
+  non lue) ; prix manuscrits de l'exemplaire dans certains passages OCR. Prochain pas possible : lire les légendes
+  manquantes par un OCR local sur la découpe (dépendance à décider). Partie 2 non traitée.
 - **But rappelé par le porteur (2026-12-22), à appliquer avant tout le reste** : produire des **paires image de l'œuvre +
   texte qui parle d'elle**, pour entraîner des modèles. Un lien sans image n'a pas d'intérêt. Un volume entre donc
   dans le corpus s'il contient les reproductions, ou si l'image libre de l'œuvre peut être retrouvée. Lille 1902,

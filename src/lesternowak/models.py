@@ -194,6 +194,7 @@ class PageFigure(BaseModel):
     source_image_url: str  # image de la page entière
     viewer_url: str  # la page dans la visionneuse, pour ouvrir la source
     local_path: str  # découpe, relative au dossier de sortie (hors Git)
+    caption: str = ""  # légende imprimée sous l'image : ligne exacte de l'OCR, si lue
 
 
 PassageCategory = Literal[
