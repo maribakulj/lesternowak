@@ -152,7 +152,41 @@ def build_parser() -> argparse.ArgumentParser:
     ag = sub.add_parser("agreement", help="accord brut et kappa entre deux gold")
     ag.add_argument("--a", type=Path, required=True)
     ag.add_argument("--b", type=Path, required=True)
+    vp = sub.add_parser("verify-pack", help="paquet de vérification aveugle des paires")
+    vp.add_argument("--slices", type=Path, nargs="+", required=True)
+    vp.add_argument("--out", type=Path, required=True)
+    vp.add_argument("--sample", type=int, required=True, help="nombre de paires proposées")
+    vp.add_argument("--decoys", type=int, required=True, help="nombre de paires pièges")
+    vp.add_argument("--seed", type=int, default=0)
+    vs = sub.add_parser("verify-score", help="verdict combiné de deux lecteurs (modèles)")
+    vs.add_argument("--key", type=Path, required=True)
+    vs.add_argument("--reader", type=Path, action="append", required=True, help="deux fois")
+    vs.add_argument("--out", type=Path, required=True)
     return parser
+
+
+def cmd_verify_pack(args) -> int:
+    from lesternowak import verify_pack
+
+    try:
+        rep = verify_pack.build_pack(args.slices, args.out, args.sample, args.decoys, args.seed)
+    except (verify_pack.PackError, FileNotFoundError) as e:
+        print(f"paquet refusé : {e}", file=sys.stderr)
+        return 2
+    print(json.dumps(rep, ensure_ascii=False))
+    return 0
+
+
+def cmd_verify_score(args) -> int:
+    from lesternowak import verify_pack
+
+    try:
+        rep = verify_pack.score(args.key, args.reader, args.out)
+    except (verify_pack.PackError, FileNotFoundError, json.JSONDecodeError) as e:
+        print(f"notation refusée : {e}", file=sys.stderr)
+        return 2
+    print(json.dumps(rep, ensure_ascii=False))
+    return 0
 
 
 def cmd_annotation_sheet(args) -> int:
@@ -498,6 +532,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         "link-mentions": cmd_link_mentions,
         "agreement": cmd_agreement,
         "pairs": cmd_pairs,
+        "verify-pack": cmd_verify_pack,
+        "verify-score": cmd_verify_score,
         "review-queue": cmd_review_queue,
         "review-serve": cmd_review_serve,
         "dashboard": cmd_dashboard,

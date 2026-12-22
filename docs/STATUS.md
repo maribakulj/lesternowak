@@ -5,6 +5,12 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
 
 ## Où on en est (2026-12-22)
 
+- **2026-12-22, bilan images** (jugements de modèles, jamais `validated`) : Meryon 39/40 paires justes (8/8 pièges) ;
+  Degas, volume de mise au point ; **Corot, volume jamais vu, règles gelées `images-gel-1`** : 51/52 paires tranchées
+  justes, 14 non tranchées, 10/10 pièges ; **Doucet 1912 (dessins et pastels) : 46/46 justes, notices descriptives**,
+  49 images sans légende lue. Rapports dans `docs/reports/` (`*-verification-opus.md`, `corot-test-gele.md`).
+  `continuation` refusée après un numéro manquant (Corot 64/37). Vérification outillée : `verify-pack`, `verify-score`,
+  consignes `docs/verification-lecteurs.md` ; pièges pris hors du paquet. Droits du texte Doucet : `unknown`.
 - **Doucet 1912, 1re partie (`collectionjacque01douc`, volume de mise au point)** : voie `ia_djvu_lots`
   (`config/catalogues/doucet-1912-p1.yaml`, `data/slices/doucet-p1/`) ; notices de lot, reproductions sur planches
   liées par le numéro imprimé sous l'image (`plate_caption_number`). 96 notices (numéro lu 34, déduit de la séquence

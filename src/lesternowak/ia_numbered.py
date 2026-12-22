@@ -99,6 +99,7 @@ class NumberedConfig:
     header_line: re.Pattern
     max_gap: int = 6
     first_number: int = 1  # numéro attendu de la première notice (borne la séquence)
+    last_number: int = 0  # dernier numéro annoncé par le volume (0 : inconnu)
     min_chars: int = 25
     min_letter_share: float = 0.55
     min_plausible_share: float = 0.55  # part de jetons plausibles (voir `token_plausibility`)
@@ -138,6 +139,7 @@ def load_numbered_config(path: Path) -> NumberedConfig:
         header_line=rx("header_line"),
         max_gap=int(sg.get("max_gap", 6)),
         first_number=int(sg.get("first_number", 1)),
+        last_number=int(sg.get("last_number", 0)),
         min_chars=int(sg.get("min_chars", 25)),
         min_letter_share=float(sg.get("min_letter_share", 0.55)),
         min_plausible_share=float(sg.get("min_plausible_share", 0.55)),

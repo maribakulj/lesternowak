@@ -125,7 +125,7 @@ def test_build_pairs_end_to_end(tmp_path):
         return 200, {}, body if url.endswith("_djvu.xml") else json.dumps(META).encode()
 
     c = cfg()
-    c.first_page, c.last_page, c.first_number = 1, 2, 31
+    c.first_page, c.last_page, c.first_number, c.last_number = 1, 2, 31, 31
     client = ia.IAClient(tmp_path / "cache", opener=opener, sleep=lambda s: None)
     out = tmp_path / "slice"
     nb.build_numbered_volume(c, client, out, root=ROOT)
@@ -171,3 +171,33 @@ def test_side_by_side_headers_are_told_apart_by_column():
     assert attribute(1, (0.6, 0.2, 0.9, 0.5), row).key == "d"
     wide = attribute(1, (0.1, 0.2, 0.9, 0.5), row)  # couvre les deux colonnes
     assert wide.key is None and wide.candidates == ("g", "d") and wide.rule == "unresolved"
+
+
+def test_continuation_from_last_notice_unresolved_when_volume_announces_more(tmp_path):
+    text = "Texte de commentaire assez long pour devenir un passage de la notice courante."
+    body = djvu_xml([[["31. — LE PONT"], [text]], [[text + " Suite."]]])
+
+    def opener(url, headers):
+        return 200, {}, body if url.endswith("_djvu.xml") else json.dumps(META).encode()
+
+    c = cfg()
+    c.first_page, c.last_page, c.first_number, c.last_number = 1, 2, 31, 33
+    client = ia.IAClient(tmp_path / "cache", opener=opener, sleep=lambda s: None)
+    out = tmp_path / "slice"
+    nb.build_numbered_volume(c, client, out, root=ROOT)
+    cache = tmp_path / "cache" / c.identifier / "pages"
+    cache.mkdir(parents=True)
+    for name in ("f1.jpg", "f2.jpg"):
+        page((150, 300, 550, 600)).save(cache / name)
+
+    image_pairs.build_pairs(c, client, out, root=ROOT)
+    head, cont = export.read_jsonl(out / "pairs.jsonl", ImagePair)
+    assert head.status == LinkStatus.machine_proposed  # en-tête au-dessus : inchangé
+    assert (cont.status, cont.artwork_id, cont.span_ids) == (LinkStatus.unresolved, None, [])
+    assert cont.candidate_artwork_ids == [head.artwork_id]
+    assert "jusqu'à 33" in cont.evidence.explanation
+
+    c.last_number = 31  # la dernière notice trouvée est bien la dernière annoncée
+    image_pairs.build_pairs(c, client, out, root=ROOT)
+    pairs = export.read_jsonl(out / "pairs.jsonl", ImagePair)
+    assert {p.status for p in pairs} == {LinkStatus.machine_proposed}

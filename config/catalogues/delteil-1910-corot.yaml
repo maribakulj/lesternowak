@@ -28,6 +28,7 @@ segmentation:
   header_line: 'mil+[il]+m|^\(|^[A-ZÀ-Þ][A-ZÀ-Þ .’''-]{8,}$'
   max_gap: 6
   first_number: 1
+  last_number: 100   # dernier numéro annoncé par le volume
   min_chars: 20   # « Eau-forte. Fort rare. » est parfois le seul texte d'une notice
   min_letter_share: 0.55
   short_block: 19   # sous min_chars : une courte mention de collection n'est pas un en-tête

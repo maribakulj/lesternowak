@@ -180,7 +180,15 @@ def build_pairs(
             status = LinkStatus.machine_proposed if key else LinkStatus.unresolved
             if key:
                 e = by_key[key]
-                if e.followed_by_gap or e.suspect:
+                # dernière notice trouvée, mais le volume en annonce d'autres : trou après elle
+                open_end = e is entries[-1] and e.number_end < cfg.last_number
+                if att.rule == "continuation" and open_end and not e.suspect:
+                    status, key = LinkStatus.unresolved, None
+                    why = (
+                        f"le volume annonce des numéros jusqu'à {cfg.last_number} et aucun n'est "
+                        f"lu après le {e.label} : l'image peut appartenir à une notice non lue"
+                    )
+                elif e.followed_by_gap or e.suspect:
                     status = LinkStatus.unresolved
                     why = "numérotation trouée ou suspecte : un en-tête a pu ne pas être lu"
                     if att.rule == "continuation":

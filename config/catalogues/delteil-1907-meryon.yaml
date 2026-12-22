@@ -30,6 +30,7 @@ segmentation:
   header_line: 'millim|Cat\.\s*Ph|\bBurty\b|^\('
   max_gap: 6
   first_number: 1
+  last_number: 102   # dernier numéro annoncé par le volume
   min_chars: 25
   min_letter_share: 0.55
   short_block: 40
