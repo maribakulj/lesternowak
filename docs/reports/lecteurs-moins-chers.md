@@ -36,3 +36,10 @@ score ≥ 80, marge ≥ 15). Banc : 420 paires jugées justes, numéro supposé 
 1,7 %). Appliquée aux 21 tranches Delteil : **0 paire ajoutée** (1 604 images `unresolved` sans aucune ligne de légende
 lue par l'OCR, 504 sans notice nettement en tête). Code non conservé (pas d'architecture sans gain). Les images
 `unresolved` restantes demandent une autre source de preuve (ordre des planches, ou un modèle image-texte local).
+
+## Essai écarté : règle plus fine pour les numéros manquants (2026-12-22)
+
+En-tête lu au-dessus de l'image, numérotation trouée : proposer si rien ne s'intercale et si le numéro suivant est lu
+sur la même page ou en tête de la suivante. Résultat : **+17 paires** sur 3 300 (non relues) ; 570 refus parce que le
+numéro suivant n'est lu que deux pages plus loin ou au-delà, ce qui laisse réellement la place à une notice non lue.
+Code non conservé. Les 498 paires jugées justes n'étaient pas touchées.
