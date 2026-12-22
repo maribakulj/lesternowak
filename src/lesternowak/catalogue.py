@@ -911,7 +911,12 @@ def build_volume(
     labels = parse_pagination(pag.body)
     has_toc = b"<hasToc>true" in pag.body
     toc = client.toc(ark) if has_toc else None
-    client.manifest(ark)
+    try:
+        client.manifest(ark)  # conservé en cache pour référence ; non utilisé par l'extraction
+    except GallicaHTTPError as e:
+        if e.status != 404:  # absent : on continue ; tout autre refus reste bloquant
+            raise
+        notes.append("manifeste IIIF absent (404)")
     tb = client.texte_brut(ark)
     text_pages = split_textebrut(tb.body)
     offsets = estimate_offsets(text_pages, labels)

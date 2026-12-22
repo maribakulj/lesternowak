@@ -570,3 +570,17 @@ def test_unordered_build_keeps_repeated_numbers(env, monkeypatch):
         "machine_proposed",
         "unresolved",
     }
+
+
+@pytest.mark.parametrize("status", [404, 403])
+def test_missing_manifest_is_optional_but_refusal_blocks(env, status):
+    base, _ = server()
+
+    def opener(url, headers):
+        return (status, {}, b"") if "manifest.json" in url else base(url, headers)
+
+    if status == 404:
+        assert run_build(env, opener)[0]["notices"] == 6
+    else:
+        with pytest.raises(g.GallicaStop):
+            run_build(env, opener)
