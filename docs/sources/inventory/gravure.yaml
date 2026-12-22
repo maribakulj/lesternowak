@@ -679,3 +679,220 @@ volumes:
         (docs/sources/rights/delteil-meryon-aic.md).
       evidence_url: "https://archive.org/metadata/gri_33125005993783"
       checked_at: 2026-12-22
+  - id: delteil-1926-daumier-t27
+    platform: internet_archive
+    title: "Le peintre-graveur illustré (XIXe et XXe siècles), t. 27 : Honoré Daumier"
+    creator: "Delteil, Loÿs (1869-1927)"
+    date: "1926"
+    date_note: "page de titre (OCR de la vue 9) : 1926 ; métadonnée Internet Archive : 1906"
+    type: print_catalogue
+    language: fre
+    url: "https://archive.org/details/gri_33125007990548"
+    djvu_url: "https://archive.org/download/gri_33125007990548/gri_33125007990548_djvu.xml"
+    evidence_url: "https://archive.org/metadata/gri_33125007990548"
+    text_license_or_status: public_domain_by_author_death
+    pd_status: yes
+    pd_basis: >-
+      décès de Loÿs Delteil le 9 novembre 1927 (notice d'autorité BnF
+      https://catalogue.bnf.fr/ark:/12148/cb12874648w) : plus de 70 ans révolus au
+      1er janvier 2026. La décision vient de la date de décès, pas des indications d'Internet
+      Archive. Le volume peut citer de courts extraits d'autres auteurs, non recensés ici.
+      Ce n'est pas un avis juridique.
+    image_source: "reproductions imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        reproductions, imprimées dans le volume (daté 1926), d'estampes de Honoré Daumier (†1879, notice d'autorité https://id.loc.gov/authorities/names/n79089112) ; texte et choix
+        des planches de Delteil (†1927) ; photograveur non recherché page par page ;
+        reproduction fidèle d'une œuvre du domaine public, non protégée sauf création originale
+        (directive (UE) 2019/790, art. 14 ; CPI, art. L. 112-2-1). Ce n'est pas un avis juridique
+        (docs/sources/rights/delteil-meryon-aic.md).
+      evidence_url: "https://archive.org/metadata/gri_33125007990548"
+      checked_at: 2026-12-22
+  - id: delteil-1926-daumier-t28
+    platform: internet_archive
+    title: "Le peintre-graveur illustré (XIXe et XXe siècles), t. 28 : Honoré Daumier"
+    creator: "Delteil, Loÿs (1869-1927)"
+    date: "1926"
+    date_note: "page de titre (OCR de la vue 11) : 1926 ; métadonnée Internet Archive : 1906"
+    type: print_catalogue
+    language: fre
+    url: "https://archive.org/details/gri_33125007990498"
+    djvu_url: "https://archive.org/download/gri_33125007990498/gri_33125007990498_djvu.xml"
+    evidence_url: "https://archive.org/metadata/gri_33125007990498"
+    text_license_or_status: public_domain_by_author_death
+    pd_status: yes
+    pd_basis: >-
+      décès de Loÿs Delteil le 9 novembre 1927 (notice d'autorité BnF
+      https://catalogue.bnf.fr/ark:/12148/cb12874648w) : plus de 70 ans révolus au
+      1er janvier 2026. La décision vient de la date de décès, pas des indications d'Internet
+      Archive. Le volume peut citer de courts extraits d'autres auteurs, non recensés ici.
+      Ce n'est pas un avis juridique.
+    image_source: "reproductions imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        reproductions, imprimées dans le volume (daté 1926), d'estampes de Honoré Daumier (†1879, notice d'autorité https://id.loc.gov/authorities/names/n79089112) ; texte et choix
+        des planches de Delteil (†1927) ; photograveur non recherché page par page ;
+        reproduction fidèle d'une œuvre du domaine public, non protégée sauf création originale
+        (directive (UE) 2019/790, art. 14 ; CPI, art. L. 112-2-1). Ce n'est pas un avis juridique
+        (docs/sources/rights/delteil-meryon-aic.md).
+      evidence_url: "https://archive.org/metadata/gri_33125007990498"
+      checked_at: 2026-12-22
+  - id: delteil-1926-daumier-t29
+    platform: internet_archive
+    title: "Le peintre-graveur illustré (XIXe et XXe siècles), t. 29 : Honoré Daumier"
+    creator: "Delteil, Loÿs (1869-1927)"
+    date: "1926"
+    date_note: "page de titre (OCR de la vue 9) : 1926 ; métadonnée Internet Archive : 1906"
+    type: print_catalogue
+    language: fre
+    url: "https://archive.org/details/gri_33125007990472"
+    djvu_url: "https://archive.org/download/gri_33125007990472/gri_33125007990472_djvu.xml"
+    evidence_url: "https://archive.org/metadata/gri_33125007990472"
+    text_license_or_status: public_domain_by_author_death
+    pd_status: yes
+    pd_basis: >-
+      décès de Loÿs Delteil le 9 novembre 1927 (notice d'autorité BnF
+      https://catalogue.bnf.fr/ark:/12148/cb12874648w) : plus de 70 ans révolus au
+      1er janvier 2026. La décision vient de la date de décès, pas des indications d'Internet
+      Archive. L'avant-propos signé Jean Laran (vues 13-19) n'est pas extrait et n'est pas couvert par cette décision. Le volume peut citer de courts extraits d'autres auteurs, non recensés ici.
+      Ce n'est pas un avis juridique.
+    image_source: "reproductions imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        reproductions, imprimées dans le volume (daté 1926), d'estampes de Honoré Daumier (†1879, notice d'autorité https://id.loc.gov/authorities/names/n79089112) ; texte et choix
+        des planches de Delteil (†1927) ; photograveur non recherché page par page ;
+        reproduction fidèle d'une œuvre du domaine public, non protégée sauf création originale
+        (directive (UE) 2019/790, art. 14 ; CPI, art. L. 112-2-1). Ce n'est pas un avis juridique
+        (docs/sources/rights/delteil-meryon-aic.md).
+      evidence_url: "https://archive.org/metadata/gri_33125007990472"
+      checked_at: 2026-12-22
+  - id: delteil-1910-barye
+    platform: internet_archive
+    title: "Le peintre-graveur illustré (XIXe et XXe siècles), t. 6 : Rude, Barye, Carpeaux, Rodin (partie Barye)"
+    creator: "Delteil, Loÿs (1869-1927)"
+    date: "1910"
+    date_note: "page de titre (OCR de la vue 9) : 1910 ; métadonnée Internet Archive : 1906"
+    type: print_catalogue
+    language: fre
+    url: "https://archive.org/details/lepeintregraveur06delt"
+    djvu_url: "https://archive.org/download/lepeintregraveur06delt/lepeintregraveur06delt_djvu.xml"
+    evidence_url: "https://archive.org/metadata/lepeintregraveur06delt"
+    text_license_or_status: public_domain_by_author_death
+    pd_status: yes
+    pd_basis: >-
+      décès de Loÿs Delteil le 9 novembre 1927 (notice d'autorité BnF
+      https://catalogue.bnf.fr/ark:/12148/cb12874648w) : plus de 70 ans révolus au
+      1er janvier 2026. La décision vient de la date de décès, pas des indications d'Internet
+      Archive. Le volume peut citer de courts extraits d'autres auteurs, non recensés ici.
+      Ce n'est pas un avis juridique.
+    image_source: "reproductions imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        reproductions, imprimées dans le volume (daté 1910), d'estampes de Antoine-Louis Barye (†1875, notice d'autorité https://id.loc.gov/authorities/names/n83192887) ; texte et choix
+        des planches de Delteil (†1927) ; photograveur non recherché page par page ;
+        reproduction fidèle d'une œuvre du domaine public, non protégée sauf création originale
+        (directive (UE) 2019/790, art. 14 ; CPI, art. L. 112-2-1). Ce n'est pas un avis juridique
+        (docs/sources/rights/delteil-meryon-aic.md).
+      evidence_url: "https://archive.org/metadata/lepeintregraveur06delt"
+      checked_at: 2026-12-22
+  - id: delteil-1910-carpeaux
+    platform: internet_archive
+    title: "Le peintre-graveur illustré (XIXe et XXe siècles), t. 6 : Rude, Barye, Carpeaux, Rodin (partie Carpeaux)"
+    creator: "Delteil, Loÿs (1869-1927)"
+    date: "1910"
+    date_note: "page de titre (OCR de la vue 9) : 1910 ; métadonnée Internet Archive : 1906"
+    type: print_catalogue
+    language: fre
+    url: "https://archive.org/details/lepeintregraveur06delt"
+    djvu_url: "https://archive.org/download/lepeintregraveur06delt/lepeintregraveur06delt_djvu.xml"
+    evidence_url: "https://archive.org/metadata/lepeintregraveur06delt"
+    text_license_or_status: public_domain_by_author_death
+    pd_status: yes
+    pd_basis: >-
+      décès de Loÿs Delteil le 9 novembre 1927 (notice d'autorité BnF
+      https://catalogue.bnf.fr/ark:/12148/cb12874648w) : plus de 70 ans révolus au
+      1er janvier 2026. La décision vient de la date de décès, pas des indications d'Internet
+      Archive. Le volume peut citer de courts extraits d'autres auteurs, non recensés ici.
+      Ce n'est pas un avis juridique.
+    image_source: "reproductions imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        reproductions, imprimées dans le volume (daté 1910), d'estampes de Jean-Baptiste Carpeaux (†1875, notice d'autorité https://id.loc.gov/authorities/names/n50032484) ; texte et choix
+        des planches de Delteil (†1927) ; photograveur non recherché page par page ;
+        reproduction fidèle d'une œuvre du domaine public, non protégée sauf création originale
+        (directive (UE) 2019/790, art. 14 ; CPI, art. L. 112-2-1). Ce n'est pas un avis juridique
+        (docs/sources/rights/delteil-meryon-aic.md).
+      evidence_url: "https://archive.org/metadata/lepeintregraveur06delt"
+      checked_at: 2026-12-22
+  - id: delteil-1910-rodin
+    platform: internet_archive
+    title: "Le peintre-graveur illustré (XIXe et XXe siècles), t. 6 : Rude, Barye, Carpeaux, Rodin (partie Rodin)"
+    creator: "Delteil, Loÿs (1869-1927)"
+    date: "1910"
+    date_note: "page de titre (OCR de la vue 9) : 1910 ; métadonnée Internet Archive : 1906"
+    type: print_catalogue
+    language: fre
+    url: "https://archive.org/details/lepeintregraveur06delt"
+    djvu_url: "https://archive.org/download/lepeintregraveur06delt/lepeintregraveur06delt_djvu.xml"
+    evidence_url: "https://archive.org/metadata/lepeintregraveur06delt"
+    text_license_or_status: public_domain_by_author_death
+    pd_status: yes
+    pd_basis: >-
+      décès de Loÿs Delteil le 9 novembre 1927 (notice d'autorité BnF
+      https://catalogue.bnf.fr/ark:/12148/cb12874648w) : plus de 70 ans révolus au
+      1er janvier 2026. La décision vient de la date de décès, pas des indications d'Internet
+      Archive. Le volume peut citer de courts extraits d'autres auteurs, non recensés ici.
+      Ce n'est pas un avis juridique.
+    image_source: "reproductions imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        reproductions, imprimées dans le volume (daté 1910), d'estampes de Auguste Rodin (†1917, notice d'autorité https://id.loc.gov/authorities/names/n79090126) ; texte et choix
+        des planches de Delteil (†1927) ; photograveur non recherché page par page ;
+        reproduction fidèle d'une œuvre du domaine public, non protégée sauf création originale
+        (directive (UE) 2019/790, art. 14 ; CPI, art. L. 112-2-1). Ce n'est pas un avis juridique
+        (docs/sources/rights/delteil-meryon-aic.md).
+      evidence_url: "https://archive.org/metadata/lepeintregraveur06delt"
+      checked_at: 2026-12-22
+  - id: delteil-1911-huet
+    platform: internet_archive
+    title: "Le peintre-graveur illustré (XIXe et XXe siècles), t. 7 : Paul Huet"
+    creator: "Delteil, Loÿs (1869-1927)"
+    date: "1911"
+    date_note: "page de titre (OCR de la vue 9) : 1911 ; métadonnée Internet Archive : 1906"
+    type: print_catalogue
+    language: fre
+    url: "https://archive.org/details/lepeintregraveur07delt"
+    djvu_url: "https://archive.org/download/lepeintregraveur07delt/lepeintregraveur07delt_djvu.xml"
+    evidence_url: "https://archive.org/metadata/lepeintregraveur07delt"
+    text_license_or_status: public_domain_by_author_death
+    pd_status: yes
+    pd_basis: >-
+      décès de Loÿs Delteil le 9 novembre 1927 (notice d'autorité BnF
+      https://catalogue.bnf.fr/ark:/12148/cb12874648w) : plus de 70 ans révolus au
+      1er janvier 2026. La décision vient de la date de décès, pas des indications d'Internet
+      Archive. Le volume peut citer de courts extraits d'autres auteurs, non recensés ici.
+      Ce n'est pas un avis juridique.
+    image_source: "reproductions imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        reproductions, imprimées dans le volume (daté 1911), d'estampes de Paul Huet (†1869, notice d'autorité https://id.loc.gov/authorities/names/n83164596) ; texte et choix
+        des planches de Delteil (†1927) ; photograveur non recherché page par page ;
+        reproduction fidèle d'une œuvre du domaine public, non protégée sauf création originale
+        (directive (UE) 2019/790, art. 14 ; CPI, art. L. 112-2-1). Ce n'est pas un avis juridique
+        (docs/sources/rights/delteil-meryon-aic.md).
+      evidence_url: "https://archive.org/metadata/lepeintregraveur07delt"
+      checked_at: 2026-12-22
