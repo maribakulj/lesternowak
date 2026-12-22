@@ -1,0 +1,54 @@
+# G. F. Hill, One Hundred Masterpieces of Sculpture (Londres, Methuen, 1909). Internet Archive
+# (Phillips Academy). Une planche et, en regard, une notice courte « PLATE N ». L'introduction
+# (vues 23-129) renvoie aux planches : elle n'est pas reliée ici.
+id: hill-1909
+source: internet_archive
+identifier: onehundredmaster00hill
+route: ia_djvu_plates
+type: art_book
+language: eng
+rights_sheet: docs/sources/inventory/sculpture.yaml
+pages:
+  first: 131   # notice de la planche 1
+  last: 327    # planche 100 ; vue 329 : index
+entries:
+  catalogue: Hill 1909
+segmentation:
+  running_header: 'MASTERPIECES OF SCULPTURE|^PLATES$'
+  notice_header: 'PLATES? (?P<nums>\d{1,3}(?:, ?\d{1,3})*)|(?P<front>FRONTISPIECE)'
+  unread_header: 'PLATES? .{1,6}'
+  plate_number: 'P[L1I][,.]? ?A ?T ?E (?P<num>\d{1,3})'
+  see_also: '^\W{0,3}See ?(p|ft|f\b|\d).{0,12}$'
+  identification_line: '^\[|School|Museum|Found '
+  extra_plate_pages: [10]   # frontispice (notice vue 317, sans numéro de planche)
+  plate_max_line_chars: 44
+  max_plate_distance: 2     # la notice est en regard ; au-delà, chiffre mal lu
+  min_image_width: 0.08     # ombre de reliure, légende verticale d'une planche en travers
+  min_chars: 6
+  min_letter_share: 0.55
+
+# Tri des passages (lot I2), par paragraphe. La première règle applicable l'emporte ; sinon
+# `unclassified`. Un paragraphe mêle souvent description et commentaire : la description l'emporte.
+passage_triage:
+  - name: see_also   # « See p. 4. » : renvoi à l'introduction (avant les règles de bruit)
+    category: reference
+    section: see_also
+  - {name: noise_too_short, category: noise, max_letters: 4}
+  - {name: noise_symbols, category: noise, max_letter_share: 0.45}
+  - name: restoration_or_cast_note
+    category: reference
+    section: identification
+    pattern: '^\['
+  - name: identification
+    category: reference
+    section: identification
+  - name: visual_description
+    category: describes
+    section: description
+    pattern: '(?i)\b(holds?|holding|held|wears?|wearing|wore|seated|sits?|sitting|stands?|standing|kneel\w*|lying|reclin\w*|raises?|raising|raised|stretch\w*|lean\w*|represent\w*|draped|drapery|(left|right) (hand|arm|foot|leg|shoulder|knee))\b'
+  - name: history_of_ownership
+    category: provenance_sale
+    pattern: '(?i)\b(was (found|discovered|bought|sold|removed)|excavat\w*|acquired|collection of|purchased)\b'
+  - name: history_and_judgment
+    category: comments
+    pattern: '(?i)\b(probably|century|date[ds]?|attribut\w*|original|copy|copies|school|sculptor|artist|master\w*|work|beauty|beautiful|style|statue|group|relief|monument|bronze|marble)\b'

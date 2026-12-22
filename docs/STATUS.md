@@ -5,6 +5,15 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
 
 ## Où on en est (2026-12-22)
 
+- **Hill 1909, premier volume en anglais, sculpture (2026-12-22, non relu)** : voie `ia_djvu_plates`
+  (`config/catalogues/hill-1909.yaml`, `data/slices/hill-1909/`) ; notice « PLATE N » en regard de la planche,
+  lien par le numéro lu des deux côtés (`plate_number`), veto si titre contradictoire ou notice à plus de 2 vues.
+  99 notices (numéro lu 98 ; 52 lu « 53 », 66 illisible, 67 absent), 97 pages de planche, 101 images, 75
+  `machine_proposed`, 26 `unresolved` (surtout numéro de coin non reconnu par l'OCR, et le frontispice sans numéro).
+  Export d'essai : 65 paires (10 à droit d'image `unknown` : photographes nommés ou noms isolés). Texte Hill
+  (1867-1948, BnF cb122990255) `allow`. Limites : planches en travers non redressées ; légendes verticales parfois
+  dans la découpe ; planches 1, 26, 27, 67 non retrouvées dans la numérisation ; introduction non reliée ; contrôle
+  à l'œil d'un agent sur la planche-contact, pas une validation. Non-régression : 138/13, 83/1, 64/37, 46/49, 42/50.
 - **Export v0 (2026-12-22)** : `export-pairs` sur 5 tranches → **418 paires** (Doucet p1 91 dont 45 par liste fermée,
   Doucet p2 42, Meryon 138, Degas 83, Corot 64) ; aucune `validated`. Texte Doucet p1 passé à `yes` après lecture des
   dates d'auteurs sur IdRef (décision de l'agent principal, révocable). Exemples tirés au hasard (6 par volume) :

@@ -1,0 +1,54 @@
+# Inventaire sculpture : livres illustrés (Internet Archive). Consultations du 2026-12-22.
+# Aucun texte versionné ; les URL pointent vers les sources. Ce n'est pas un avis juridique.
+
+volumes:
+  - id: hill-1909
+    platform: internet_archive
+    title: "One Hundred Masterpieces of Sculpture, from the Sixth Century B.C. to the Time of Michelangelo"
+    creator: "Hill, George Francis (1867-1948)"
+    date: "1909"
+    date_note: "métadonnée Internet Archive (Londres, Methuen) ; possible-copyright-status NOT_IN_COPYRIGHT"
+    type: art_book
+    language: eng
+    url: "https://archive.org/details/onehundredmaster00hill"
+    djvu_url: "https://archive.org/download/onehundredmaster00hill/onehundredmaster00hill_djvu.xml"
+    evidence_url: "https://catalogue.bnf.fr/ark:/12148/cb122990255"
+    text_license_or_status: public_domain
+    pd_status: yes
+    pd_basis: >-
+      G. F. Hill, seul auteur nommé à la page de titre (vue 11), né le 22 décembre 1867, mort le
+      18 octobre 1948 : notice d'autorité BnF cb122990255 (champ 103), lue le 2026-12-22 par
+      https://catalogue.bnf.fr/api/SRU (aut.accesspoint « Hill George Francis ») ; concordant :
+      index IdRef PPN 031852165 et VIAF 68994178 (1867-1948). Plus de 70 ans révolus (CPI,
+      art. L. 123-1). Limite : les citations d'autres auteurs (Burckhardt, Burger, Reymond,
+      Ruskin, etc.) restent celles de leurs auteurs.
+    image_source: "planches imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        photographies de sculptures publiées en 1909, créditées à des maisons de photographie
+        (Anderson, Alinari, Brogi, Mansell, Bruckmann, Neurdein, Giraudon, Moscioni, English Photo
+        Co., Berlin Photo Co., Dawkes and Partridge) ou sans nom de photographe. Une photographie de
+        sculpture peut être une œuvre originale (éclairage, angle) : l'art. 14 de la directive (UE)
+        2019/790 ne suffit donc pas ; la base retenue est la durée des œuvres anonymes,
+        pseudonymes ou collectives, 70 ans après publication (CPI, art. L. 123-3 ; directive
+        2006/116/CE, art. 1er §3-4), échue depuis 1980. Limites : photographe individuel non
+        recherché maison par maison ; numérisation de la Phillips Academy.
+      evidence_url: "https://archive.org/metadata/onehundredmaster00hill"
+      checked_at: 2026-12-22
+      # planches dont le crédit (lu à l'image) ou la préface (vues 14-15) désigne une personne ou un
+      # nom isolé : droit d'image `unknown`
+      restricted_plates:
+        30: "crédit « Merlin » : nom isolé, maison ou personne non établie"
+        51: "crédit « Reimer » : nom isolé, maison ou personne non établie"
+        68: "préface : photographie prêtée par Arthur Gardner (personne nommée, dates non lues)"
+        69: "crédit et préface : Mr. A. Gardner (personne nommée, dates non lues)"
+        70: "crédit et préface : Mr. A. Gardner (personne nommée, dates non lues)"
+        71: "préface : photographie prêtée par Arthur Gardner (personne nommée, dates non lues)"
+        72: "crédits Mr. A. Gardner et Muller (personnes ou noms non établis)"
+        73: "reprise de Schmarsow-Flottwell (photographe nommé, dates non lues)"
+        74: "reprise de Schmarsow-Flottwell (photographe nommé, dates non lues)"
+        77: "crédit « Hadley » : nom isolé, maison ou personne non établie"
+        83: "crédit « Lombardi » : nom isolé, maison ou personne non établie"
+        88: "crédit « Poppi » : nom isolé, maison ou personne non établie"
