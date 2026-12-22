@@ -14,8 +14,11 @@ volumes:
     url: "https://archive.org/details/collectionjacque01douc"
     djvu_url: "https://archive.org/download/collectionjacque01douc/collectionjacque01douc_djvu.xml"
     evidence_url: "https://archive.org/metadata/collectionjacque01douc"
-    text_license_or_status: public_domain_by_author_death
-    pd_status: yes
+    text_license_or_status: to_confirm
+    pd_status: unknown
+    pd_status_note: >-
+      laissé unknown par l'agent principal : la date de Nicolle n'est pas lue sur une notice d'autorité et
+      une date de 1967 pour un É. Dacier reste à écarter. Base probable ci-dessous.
     pd_basis: >-
       notices signées à la page de titre (vue 13) par Émile Dacier (dessins) et Marcel Nicolle
       (pastels), seuls auteurs nommés. Dacier : 4 avril 1876 - 28 juin 1952 (notice d'autorité
