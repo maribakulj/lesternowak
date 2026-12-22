@@ -196,6 +196,25 @@ class PageFigure(BaseModel):
     local_path: str  # découpe, relative au dossier de sortie (hors Git)
 
 
+PassageCategory = Literal[
+    "describes",  # ce qu'on voit, ou le sujet représenté
+    "comments",  # jugement, histoire, création de la planche
+    "states",  # description d'un état
+    "provenance_sale",  # collections, ventes, prix, tirages, sort du cuivre
+    "reference",  # renvois, copies, reproductions, bibliographie, dimensions
+    "noise",  # OCR illisible, fragment
+    "unclassified",  # aucune règle sûre : abstention
+]
+
+
+class TriagedPassage(BaseModel):
+    """Tri d'un passage par règle (lot I2) : une preuve de forme, non vérifiée par une personne."""
+
+    span_id: str
+    category: PassageCategory
+    rule: str  # nom de la règle de la config du volume ; « none » si unclassified
+
+
 class ImagePair(BaseModel):
     """Image d'une œuvre reproduite dans le livre + passages exacts de sa notice (par `span_ids`).
 
@@ -211,6 +230,7 @@ class ImagePair(BaseModel):
     status: LinkStatus
     rights: list[RightsDecision]
     run_id: str
+    passages: list[TriagedPassage] = Field(default_factory=list)  # même ordre que span_ids
 
 
 class QuireFigure(BaseModel):

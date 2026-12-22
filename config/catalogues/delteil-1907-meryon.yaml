@@ -33,3 +33,59 @@ segmentation:
   min_chars: 25
   min_letter_share: 0.55
   short_block: 40
+
+# Tri des passages (lot I2). Essayées dans l'ordre sur le texte aplati (retours à la ligne en
+# espaces) ; la première règle applicable l'emporte, sinon `unclassified`.
+passage_triage:
+  - name: sales_heading
+    category: provenance_sale
+    pattern: '^\W{0,3}VENTES?\b|\b[Vv]ente (anonyme|du)\b'
+  - {name: noise_too_short, category: noise, max_letters: 11}
+  - {name: noise_symbols, category: noise, max_letter_share: 0.6}
+  - name: meryon_voice
+    category: comments
+    pattern: '(?i)me?ry?on,? mes obs|\blettre\b.{0,25}\bme[rv][yj]on|\b(j''ai|je (ne |me |m'')?[a-zéè]|j''(avais|aurais)|m''(a|ont|avait)\b)'
+    unless: '^\W{0,3}(\S{0,4}\s*)?[EÉ]tat\b'
+  - name: state_section
+    category: states
+    section: state
+  - name: state_marker
+    category: states
+    pattern: '^\W{0,4}[EÉ]tat\b|^\S{0,4}\s*[EÉI]tat\b|^\S{0,3}[\d''"*°»«=■]\S{0,3}\s*[—–_-]\s|^[—–_-]+\s|^(Avec|Avant|Encore|Toujours|Terminé|Entièrement terminé|Plus avancé|Presque terminé)\b'
+  - name: state_wording
+    category: states
+    pattern: '(?i)\bavant (toute |la )lettre\b|\b(encore )?avant le (ciel|monogramme|titre)\b|\bT\. ?C\. (est|du)\b|\bsont (effacés|enlevés|ajoutés)\b|\best (effacée?|enlevée?|retouchée?)\b'
+    unless: '(?i)\bcopi|reproduction'
+  - name: copies_reproductions
+    category: reference
+    pattern: '(?i)\b(a|a été|été) copiée?\b|\bsa copie\b|\bla copie de M|\bune copie (de|d''après)\b.{0,40}(existe|M\.)|\bil (en )?existe\b.{0,60}(copie|reproduction)|\bune reproduction\b|héliogravure|[a-z]+-gravure|gillota|contrefaçon'
+    unless: '^Copie (inversée|dans le sens)'
+  - name: publication_or_cross_reference
+    category: reference
+    pattern: '^Eau-forte publiée dans|^\W{0,3}\(?(Cat\.|Voir)\b|\bfac-sim|\bnous (en )?donnons\b.{0,60}reproduction|\bsection des copies\b'
+  - name: dimensions_line
+    category: reference
+    pattern: '^\(?(Pl\.|FI\.|H\.)\s.{0,60}mill'
+  - name: copy_after_source
+    category: comments
+    pattern: '^Copie (inversée|dans le sens)|^D''après (la|une|un)\b|exécutée? d''après|\bcopie libre\b'
+  - name: plate_history
+    category: comments
+    pattern: '(?i)\bsalon\b|exposition universelle|\bcommandée?\b|\bpremière (pièce|planche)\b|\bune de ses premières\b|\bdevait\b.{0,20}servir|\bservait\b|\bdestinée?\b.{0,20}accompagner|\b(cette )?planche (a été|fut) détruite|préférence'
+    unless: '(?i)grolier'
+  - name: copper_whereabouts
+    category: provenance_sale
+    pattern: '(?i)\ble cuivre\b.{0,60}(existe|appartient|détent|possession)|\bcuivre bi\w?f{1,2}[eé]|planche biffée'
+  - name: print_run
+    category: provenance_sale
+    pattern: '(?i)\b(tirée?|tirage)\b.{0,30}(épreuves|petit nombre|peu)|\btoute rareté|\brarissime\b|\bfaux avant-lettre'
+  - name: collections
+    category: provenance_sale
+    pattern: '(?i)\bcollections?\b|\bbibliothèque (nationale|publique)|\bmus[eé]um\b|\bMM\.|\bépr\. de\b|\bposs[eè]de|\bappartient\b|grolier'
+  - name: aesthetic_judgment
+    category: comments
+    pattern: '(?i)remarquable|\bbelle (eau-forte|planche|pièce)|magistral|\bélégan|\bfort bea|\bmauvaise\b|laisse à désirer|beaucoup trop|consciencieuse'
+  - name: visible_scene
+    category: describes
+    pattern: '(?i)\bcette vue\b|\bon (voit|aperçoit|remarque)\b|\breprésent(e|ant)\b|\bà (gauche|droite),? (les|le|la|un|une)\b|au (premier|second) plan|\bs''élèvent?\b|s''accoude'
+    unless: '(?i)\bétats?\b|\blettre\b|\bépreuve|\bcuivre\b|\bT\. ?C\b|travaux'

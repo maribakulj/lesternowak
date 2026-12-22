@@ -1,7 +1,8 @@
 """Lot I1 : paires image de l'œuvre + passages de sa notice, pour un volume `ia_djvu_numbered`.
 
-Lit les liens de la tranche déjà construite par `ia-build` (les passages ne sont ni relus ni
-modifiés), découpe les reproductions dans les pages numérisées et les rattache aux notices par la
+Lit les liens de la tranche déjà construite par `ia-build` (les passages ne sont pas modifiés ;
+ils sont triés par les règles de la config, voir `passage_triage`),
+découpe les reproductions dans les pages numérisées et les rattache aux notices par la
 mise en page. Aucun texte n'est produit ici. Les pages manquantes au cache sont demandées à Internet
 Archive par le client habituel (1 requête par seconde, arrêt au premier 403/429).
 """
@@ -10,6 +11,7 @@ from __future__ import annotations
 
 import io
 import json
+from collections import Counter
 from datetime import UTC, date, datetime, time
 from pathlib import Path
 
@@ -17,6 +19,7 @@ from PIL import Image, ImageDraw
 
 from lesternowak import export
 from lesternowak import ia_numbered as nb
+from lesternowak import passage_triage as triage
 from lesternowak.ia_djvu import IA_BASE, IAClient, _sha, _sheet, parse_djvu
 from lesternowak.models import (
     Decision,
@@ -27,6 +30,7 @@ from lesternowak.models import (
     PageFigure,
     RightsDecision,
     Run,
+    Span,
 )
 from lesternowak.page_images import Box, NoticeAnchor, attribute, detect_regions
 
@@ -112,6 +116,8 @@ def build_pairs(
     links = export.read_jsonl(out / "links.jsonl", Link)
     if not links:
         raise FileNotFoundError(f"{out / 'links.jsonl'} absent ou vide : lancer d'abord ia-build")
+    rules = triage.load_rules(cfg.raw.get("passage_triage"))
+    spans = {sp.id: sp for sp in export.read_jsonl(out / "spans.jsonl", Span)}
     djvu = client.djvu(cfg.identifier)
     pages = parse_djvu(djvu.body)
     entries, _ = nb.segment_numbered(pages, cfg)
@@ -119,7 +125,12 @@ def build_pairs(
     run = Run(
         id="run_pairs_" + t0.strftime("%Y%m%dT%H%M%S"),
         code_version=git_version(),
-        params={"catalogue": cfg.id, "djvu_sha256": djvu.sha256, "rule": "I1 page_layout"},
+        params={
+            "catalogue": cfg.id,
+            "djvu_sha256": djvu.sha256,
+            "rule": "I1 page_layout",
+            "triage": "I2 passage_triage",
+        },
         started_at=t0,
     )
 
@@ -213,6 +224,9 @@ def build_pairs(
                 )
             )
 
+    triaged = {i: triage.classify(spans[i], rules) for p in pairs for i in p.span_ids}
+    for p in pairs:
+        p.passages = [triaged[i] for i in p.span_ids]
     export.write_jsonl(out / "pairs.jsonl", pairs)
     export.write_jsonl(out / "pairs_runs.jsonl", [run])
     labels = {k: e.label for k, e in by_key.items()}
@@ -231,6 +245,7 @@ def build_pairs(
         "pairs_unresolved": sum(p.status == LinkStatus.unresolved for p in pairs),
         "pages_without_image": without_image,
         "regions_rejected": rejected,
+        "passage_categories": dict(Counter(t.category for t in triaged.values())),
         "contact_sheet": str(sheet_path),
         "client_requests": client.requests,
     }

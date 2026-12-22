@@ -133,6 +133,7 @@ def test_build_pairs_end_to_end(tmp_path):
     pairs = export.read_jsonl(out / "pairs.jsonl", ImagePair)
     assert {p.status for p in pairs} == {LinkStatus.machine_proposed}
     assert all(p.span_ids and (out / p.figure.local_path).exists() for p in pairs)
+    assert all([t.span_id for t in p.passages] == p.span_ids for p in pairs)
     assert pairs[0].figure.viewer_url.endswith("/page/n0/mode/1up")
     assert (out / "pairs_contact_sheet.png").exists()
     again = image_pairs.build_pairs(c, client, out, root=ROOT)
