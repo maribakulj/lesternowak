@@ -104,6 +104,9 @@ class Span(BaseModel):
     raw_text: str | None = None
     normalizations: list[str] = Field(default_factory=list)
     quality_flag: str | None = None  # ex. low_letter_share : passage conservé mais non lié
+    content_flag: str | None = (
+        None  # no_analysis : titre, cote ou crédit seul (passage lié, signalé)
+    )
     ocr_confidence: float | None = None  # moyenne des WC ALTO, si disponible
     page_refs: list[PageRef] = Field(default_factory=list)
     notes: list[int] = Field(default_factory=list)  # appels de note, visibles « [n] » dans text
