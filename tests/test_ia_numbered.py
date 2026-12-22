@@ -16,6 +16,7 @@ from lesternowak import export, review
 from lesternowak import ia_djvu as ia
 from lesternowak import ia_numbered as nb
 from lesternowak import referentials as rf
+from lesternowak.alto import AltoPage, Block, Line
 from lesternowak.models import ArtworkRef, Link, LinkStatus, Span
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -470,3 +471,90 @@ def test_abnormal_passage_count_is_unresolved(tmp_path):
     links = export.read_jsonl(out / "links.jsonl", Link)
     heavy = [lk for lk in links if lk.status == LinkStatus.unresolved]
     assert len(heavy) == 41 and "médiane" in heavy[0].evidence[0].explanation
+
+
+# --- pages à deux colonnes ---------------------------------------------------------------------
+
+
+def block(text: str, x: float, y: float, w: float = 0.3) -> Block:
+    line = Line(text, (x, y, x + w, y + 0.01), (0, 0, 0, 0))
+    return Block("b", line.bbox, [line])
+
+
+def page(*blocks: Block) -> AltoPage:
+    """Page synthétique : blocs dans l'ordre (fautif) de l'OCR, offsets posés."""
+    pos = 0
+    for b in blocks:
+        ln = b.lines[0]
+        b.start = ln.start = pos
+        b.end = ln.end = pos + len(ln.text)
+        pos = b.end + 2
+    return AltoPage(
+        1000, 1500, "djvu_pixel", list(blocks), [], "\n\n".join(b.lines[0].text for b in blocks)
+    )
+
+
+def bodies(entries: list[nb.Entry], pages: list[AltoPage]) -> dict[int, list[str]]:
+    return {e.number: [pages[p].text[b.start : b.end] for p, _, b in e.body] for e in entries}
+
+
+def state(n: int) -> str:
+    return f"Etat. Avant la lettre, texte propre à la notice {n}."
+
+
+def test_two_columns_grid_is_read_by_column_and_number_order():
+    cfg = nb.load_numbered_config(CFG_PATH)
+    cfg.first_page, cfg.first_number = 1, 31
+    # OCR : les deux en-têtes du haut, puis toute la colonne gauche, puis la droite
+    pages = [
+        page(
+            block("31. — LA POMPE", 0.1, 0.10),
+            block("32. — LA PETITE POMPE", 0.55, 0.10),
+            block(state(31), 0.08, 0.40),
+            block("33. — LE PONT NEUF", 0.1, 0.55),
+            block(state(33), 0.08, 0.85),
+            block(state(32), 0.53, 0.40),
+            block("34. — LA MORGUE", 0.55, 0.55),
+            block(state(34), 0.53, 0.85),
+        )
+    ]
+    entries, _ = nb.segment_numbered(pages, cfg)
+    assert [e.number for e in entries] == [31, 32, 33, 34]
+    assert bodies(entries, pages) == {n: [state(n)] for n in (31, 32, 33, 34)}
+    assert not any(e.suspect or e.column_ambiguous for e in entries)
+
+
+def test_text_across_both_columns_is_attached_to_neither():
+    cfg = nb.load_numbered_config(CFG_PATH)
+    cfg.first_page, cfg.first_number = 1, 31
+    merged = "Etat. Avant la lettre. Fort rare. Etat. Avant la lettre. Fort rare."
+    pages = [
+        page(
+            block("31. — LA POMPE", 0.1, 0.10),
+            block("32. — LA PETITE POMPE", 0.55, 0.10),
+            block("Planches 1 et 2 de la série, légende commune.", 0.3, 0.30, 0.4),
+            block(state(31), 0.08, 0.40),
+            block(state(32), 0.53, 0.40),
+        )
+    ]
+    entries, _ = nb.segment_numbered(pages, cfg)
+    assert bodies(entries, pages) == {31: [state(31)], 32: [state(32)]}
+    assert not any(e.column_ambiguous for e in entries)  # légende : ne met rien en doute
+    pages = [page(*pages[0].blocks, block(merged, 0.1, 0.60, 0.8))]  # états des deux colonnes
+    entries, _ = nb.segment_numbered(pages, cfg)
+    assert all(merged not in v for v in bodies(entries, pages).values())
+    assert all(e.column_ambiguous for e in entries)
+
+
+def test_two_state_columns_under_a_single_lateral_header_are_ambiguous():
+    cfg = nb.load_numbered_config(CFG_PATH)
+    cfg.first_page, cfg.first_number = 1, 31
+    pages = [
+        page(
+            block("31. — LA PETITE POMPE", 0.65, 0.10, 0.25),
+            block(state(30), 0.08, 0.60),
+            block(state(31), 0.55, 0.60),
+        )
+    ]
+    entries, _ = nb.segment_numbered(pages, cfg)
+    assert [e.column_ambiguous for e in entries] == [True]

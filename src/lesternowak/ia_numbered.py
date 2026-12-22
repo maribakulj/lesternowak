@@ -18,6 +18,12 @@ Règles (E1, structure de notice) :
   doute absorbé une table ou des pages sans en-tête : ses liens sont `unresolved` ;
 - une notice **suivie d'un trou** de numérotation peut avoir absorbé le texte de la notice perdue :
   ses liens sont `unresolved` (ADR 0003, décision 4), non proposés ;
+- **pages à colonnes** (en-têtes côte à côte, lus sur les coordonnées) : chaque bloc va à l'en-tête
+  qui le précède **dans sa colonne** (un en-tête centré ferme les colonnes), et les notices sont
+  lues par rangées ou par colonnes, selon le sens où leurs numéros croissent (`column_order`). Un
+  texte à cheval sur les deux colonnes, ou en haut de la page qui suit deux colonnes, n'a pas de
+  propriétaire sûr : les notices concernées sont `column_layout_ambiguous` (liens `unresolved`) ;
+  le bloc à cheval n'est rattaché à aucune ;
 - les blocs de la notice deviennent des passages : états, commentaires (liés à l'estampe de la
   notice), en-tête et ventes (conservés, non liés) ; texte exact de l'OCR, aucune correction.
 
@@ -89,6 +95,12 @@ RESYNC_STEP = 3
 # courante (sinon : numéros mal lus en série, ex. 3 lu 8, et non un saut)
 RESYNC_GUARD = 3
 RESYNC_MAX_JUMP = 100  # au-delà : une année, un prix ou un renvoi, pas un numéro de notice
+
+# pages à colonnes (fractions de la page)
+SAME_HEADER_ROW = 0.03  # deux en-têtes à la même hauteur
+HEADER_BITE = 0.01  # un bloc peut commencer un peu au-dessus du bas de la ligne d'en-tête
+CENTERED_HEADER = 0.03  # débord de chaque côté de la gouttière : en-tête sur toute la largeur
+SPANNING_BLOCK = 0.08  # ... et d'un bloc de texte à cheval sur les deux colonnes
 
 
 # --- configuration -----------------------------------------------------------------------------
@@ -198,6 +210,7 @@ class Entry:
     rejected_after: bool = False  # un en-tête hors séquence suit : numéro suspect
     duplicate: bool = False  # numéro lu deux fois de suite : lequel est vrai est indécidable
     resync: bool = False  # zone de reprise de la séquence (saut ou retour en arrière)
+    column_ambiguous: bool = False  # un texte voisin a pu être le sien ou celui d'à côté
 
     @property
     def suspect(self) -> bool:
@@ -274,6 +287,152 @@ def _resyncs(
     return found >= RESYNC_FOLLOWERS
 
 
+def _chars(blk: Block) -> int:
+    return sum(len(x.text) for x in blk.lines)
+
+
+def _states_text(cfg: NumberedConfig, blk: Block) -> bool:
+    return _chars(blk) >= cfg.min_chars and any(
+        cfg.state_start.match(x.text.strip()) for x in blk.lines
+    )
+
+
+def _lone_column_heads(
+    cfg: NumberedConfig, blocks: list[Block], heads: dict[int, dict | None]
+) -> list[int]:
+    """Un seul en-tête lu dans une colonne alors que des états sont imprimés côte à côte : l'en-tête
+    voisin a sans doute échappé à l'OCR, et son texte irait à la notice lue."""
+    states = [b.bbox for i, b in enumerate(blocks) if i not in heads and _states_text(cfg, b)]
+    gutters = [
+        (a[2] + b[0]) / 2
+        for a, b in itertools.permutations(states, 2)
+        if a[2] <= b[0] and min(a[3], b[3]) > max(a[1], b[1])
+    ]
+    if not gutters:
+        return []
+    g = statistics.median(gutters)
+    return [
+        i
+        for i, c in heads.items()
+        if c and (blocks[i].lines[0].bbox[2] < g or blocks[i].lines[0].bbox[0] > g)
+    ]
+
+
+@dataclass
+class PageOrder:
+    """Ordre de lecture des blocs d'une page."""
+
+    order: list[int]  # indices de blocs
+    ambiguous: list[int] = field(default_factory=list)  # en-têtes dont le texte est incertain
+    top: list[int] = field(default_factory=list)  # blocs placés avant tout en-tête
+    open_columns: list[int] = field(default_factory=list)  # derniers en-têtes des deux colonnes
+
+
+def column_order(
+    cfg: NumberedConfig, blocks: list[Block], heads: dict[int, dict | None]
+) -> PageOrder:
+    """`heads` : bloc -> notice candidate (None : intertitre de section). Sans deux en-têtes côte à
+    côte, l'ordre de l'OCR est gardé tel quel."""
+    box = {i: blocks[i].lines[0].bbox for i in heads}
+    pairs = [
+        (i, j) if box[i][0] < box[j][0] else (j, i)
+        for i, j in itertools.combinations(heads, 2)
+        if abs(box[i][1] - box[j][1]) < SAME_HEADER_ROW
+        and (box[i][2] <= box[j][0] or box[j][2] <= box[i][0])
+    ]
+    first = min(heads, default=len(blocks))
+    if not pairs:
+        return PageOrder(
+            list(range(len(blocks))), _lone_column_heads(cfg, blocks, heads), list(range(first))
+        )
+    gutter = statistics.median((box[i][2] + box[j][0]) / 2 for i, j in pairs)
+    paired = {i for p in pairs for i in p}
+
+    def column(i: int) -> int | None:
+        x0, _, x1, _ = box[i]
+        if i not in paired and x0 < gutter - CENTERED_HEADER and x1 > gutter + CENTERED_HEADER:
+            return None
+        return int((x0 + x1) / 2 >= gutter)
+
+    cols = {i: column(i) for i in heads}
+    title = {i + 1 for i, c in heads.items() if c and c.get("title_in_next_block")}
+    owned: dict[int, list[int]] = {i: [] for i in heads}
+    top: list[int] = []
+    ambiguous: set[int] = set()
+
+    def latest(above: list[int]) -> int:
+        return max(above, key=lambda i: box[i][1])
+
+    for bi, blk in enumerate(blocks):
+        if bi in heads or bi in title:
+            continue
+        x0, y0, x1, _ = blk.bbox
+        above = [i for i in heads if box[i][1] <= y0 + HEADER_BITE]
+        spanning = x0 < gutter - SPANNING_BLOCK and x1 > gutter + SPANNING_BLOCK
+        if not spanning:
+            side = int((x0 + x1) / 2 >= gutter)
+            above = [i for i in above if cols[i] in (side, None)]
+        if not above:
+            top.append(bi)
+        elif spanning and cols[latest(above)] is not None:
+            # texte à cheval sous deux notices côte à côte : rattaché à aucune ; si ce sont des
+            # états (lignes des deux colonnes fondues par l'OCR), les deux notices sont incertaines
+            if _states_text(cfg, blk):
+                for c in (0, 1):
+                    if col := [i for i in above if cols[i] == c]:
+                        ambiguous.add(latest(col))
+        else:
+            owned[latest(above)].append(bi)
+
+    # une seule des deux notices côte à côte a un texte : il est peut-être commun aux deux
+    def has_text(i: int) -> bool:
+        return any(
+            _chars(blocks[b]) >= cfg.min_chars
+            and not cfg.header_line.search(blocks[b].lines[0].text)
+            for b in owned[i]
+        )
+
+    for i, j in pairs:
+        if heads[i] and heads[j] and has_text(i) != has_text(j):
+            ambiguous |= {i, j}
+
+    # rangées (haut -> bas, gauche -> droite) ou colonnes, entre deux en-têtes pleine largeur
+    by_y = sorted(heads, key=lambda i: box[i][1])
+    rows: list[list[int]] = []
+    for i in by_y:
+        if rows and box[i][1] - box[rows[-1][0]][1] < SAME_HEADER_ROW:
+            rows[-1].append(i)
+        else:
+            rows.append([i])
+    by_rows = [i for r in rows for i in sorted(r, key=lambda i: box[i][0])]
+    bands: list[list[int]] = [[]]
+    for i in by_y:
+        if cols[i] is None:
+            bands += [[i], []]
+        else:
+            bands[-1].append(i)
+    by_cols = [i for b in bands for i in sorted(b, key=lambda i: (cols[i] or 0, box[i][1]))]
+
+    def increasing(seq: list[int]) -> bool:
+        nums = [heads[i]["number"] for i in seq if heads[i]]
+        return all(a <= b for a, b in itertools.pairwise(nums))
+
+    ordered = next((s for s in (by_rows, by_cols) if increasing(s)), sorted(heads))
+    order = list(top)
+    for i in ordered:
+        order.append(i)
+        if i + 1 in title and heads[i] and heads[i].get("title_in_next_block"):
+            order.append(i + 1)
+        order += owned[i]
+    last_band = next((b for b in reversed(bands) if b), [])
+    tail: list[int] = []
+    if last_band and cols[by_y[-1]] is not None:
+        for c in (0, 1):
+            if col := [i for i in last_band if cols[i] == c]:
+                tail.append(latest(col))
+    return PageOrder(order, sorted(ambiguous), top, tail if len(tail) == 2 else [])
+
+
 def segment_numbered(pages: list[AltoPage], cfg: NumberedConfig) -> tuple[list[Entry], list[dict]]:
     """Notices validées par la séquence + candidats refusés (bruit)."""
     entries: list[Entry] = []
@@ -282,18 +441,35 @@ def segment_numbered(pages: list[AltoPage], cfg: NumberedConfig) -> tuple[list[E
     used: set[int] = set()  # numéros déjà acceptés
     # tous les en-têtes de forme valable, dans l'ordre du volume (confirmation des reprises)
     shaped: dict[tuple[int, int], dict] = {}
+    layouts: dict[int, PageOrder] = {}
     for pi in range(cfg.first_page - 1, min(cfg.last_page, len(pages))):
-        for bi in range(len(pages[pi].blocks)):
-            if (c := _detect(cfg, pages[pi].blocks, bi)) is not None:
+        blocks = pages[pi].blocks
+        heads: dict[int, dict | None] = {}
+        for bi, blk in enumerate(blocks):
+            if cfg.section_break.search(blk.lines[0].text):
+                heads[bi] = None
+            elif (c := _detect(cfg, blocks, bi)) is not None:
+                heads[bi] = c
+        layouts[pi] = column_order(cfg, blocks, heads)
+        for bi in layouts[pi].order:
+            if c := heads.get(bi):
                 shaped[pi, bi] = c
     ordered = list(shaped.values())
     rank = {k: i for i, k in enumerate(shaped)}
     cur: Entry | None = None
     between = False
+    at_head: dict[tuple[int, int], Entry] = {}
+    open_columns: list[Entry] = []  # page précédente finie sur deux notices côte à côte
     for pi in range(cfg.first_page - 1, min(cfg.last_page, len(pages))):
         blocks = pages[pi].blocks
         skip_next_block = False
-        for bi, blk in enumerate(blocks):
+        layout = layouts[pi]
+        if open_columns and any(_states_text(cfg, blocks[i]) for i in layout.top):
+            # suite de l'une ou l'autre colonne : indécidable
+            for e in open_columns:
+                e.column_ambiguous = True
+        for bi in layout.order:
+            blk = blocks[bi]
             if skip_next_block:
                 skip_next_block = False
                 continue
@@ -352,6 +528,7 @@ def segment_numbered(pages: list[AltoPage], cfg: NumberedConfig) -> tuple[list[E
                             {"view": pi + 1, "text": head[:80], "number": n, "duplicate": True}
                         )
                     entries.append(cur)
+                    at_head[pi, bi] = cur
                     between = False
                     skip_next_block = bool(cand.get("title_in_next_block"))
                     if len(blk.lines) > 1 and not skip_next_block:
@@ -369,6 +546,11 @@ def segment_numbered(pages: list[AltoPage], cfg: NumberedConfig) -> tuple[list[E
                 continue
             if cur is not None and not between:
                 cur.body.append((pi, bi, blk))
+        for i in layout.ambiguous:
+            if (e := at_head.get((pi, i))) is not None:
+                e.column_ambiguous = True
+        if any((pi, i) in shaped for i in range(len(blocks))):
+            open_columns = [at_head[pi, i] for i in layout.open_columns if (pi, i) in at_head]
     for a, b in itertools.pairwise(entries):
         # trou : un numéro intermédiaire n'est porté par aucune notice du volume
         a.followed_by_gap = any(n not in used for n in range(a.number_end + 1, b.number))
@@ -595,7 +777,8 @@ def build_numbered_volume(
             flags=(["followed_by_numbering_gap"] if e.followed_by_gap else [])
             + (["numbering_suspect"] if e.suspect else [])
             + (["duplicate_number"] if e.duplicate else [])
-            + (["catalogue_number_not_asserted"] if e.suspect else []),
+            + (["catalogue_number_not_asserted"] if e.suspect else [])
+            + (["column_layout_ambiguous"] if e.column_ambiguous else []),
         )
         # résolution E0 : seulement pour un numéro simple, sans suffixe ni suspicion
         cand_refs: list[ReferenceArtwork] = []
@@ -728,7 +911,8 @@ def build_numbered_volume(
             )
         else:
             rights += aic_image_rights(None, t0)
-        gap = bool(art.flags)
+        columns = "column_layout_ambiguous" in art.flags
+        gap = any(f != "column_layout_ambiguous" for f in art.flags)
         heavy = art.id in abnormal
         if heavy:
             art.flags.append("abnormal_passage_count")
@@ -742,6 +926,11 @@ def build_numbered_volume(
                 expl += (
                     " Numérotation trouée ou suspecte juste après cette notice : le passage a pu "
                     "appartenir à une notice dont l'en-tête n'a pas été lu ; lien non proposé."
+                )
+            if columns:
+                expl += (
+                    " Page à deux colonnes : un texte voisin peut appartenir à cette notice ou à "
+                    "celle d'à côté ; lien non proposé."
                 )
             if heavy:
                 expl += (
@@ -762,7 +951,9 @@ def build_numbered_volume(
                             explanation=expl,
                         )
                     ],
-                    status=LinkStatus.unresolved if gap or heavy else LinkStatus.machine_proposed,
+                    status=LinkStatus.unresolved
+                    if gap or columns or heavy
+                    else LinkStatus.machine_proposed,
                     rights=rights,
                     run_id=run.id,
                 )
@@ -825,6 +1016,7 @@ def build_numbered_volume(
         "links_unresolved": sum(1 for lk in links if lk.status == LinkStatus.unresolved),
         "notices_followed_by_gap": sum(e.followed_by_gap for e in entries),
         "notices_numbering_suspect": sum(e.suspect for e in entries),
+        "notices_column_ambiguous": [e.label for e in entries if e.column_ambiguous],
         "resolution_E0": dict(res_status),
         "resolved_with_pd_image": n_img,
         "djvu_sha256": djvu.sha256,

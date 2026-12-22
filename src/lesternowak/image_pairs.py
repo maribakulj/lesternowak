@@ -219,6 +219,9 @@ def build_pairs(
                     why = "numérotation trouée ou suspecte : un en-tête a pu ne pas être lu"
                     if att.rule == "continuation":
                         key = None  # l'image peut appartenir à la notice dont l'en-tête manque
+                if e.column_ambiguous:
+                    status = LinkStatus.unresolved
+                    why = "page à deux colonnes : partage du texte entre notices voisines incertain"
                 if key and not spans_of.get(key):
                     status, why = LinkStatus.unresolved, "notice sans passage lié"
             quoted = ""
