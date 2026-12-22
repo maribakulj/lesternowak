@@ -20,13 +20,29 @@ segmentation:
     - '^[A-Za-z0-9]{1,5}\s?\d?\s?-\s?\d{1,3}$'
     - '^(?:Gallery|Wing\s+\S{1,3})$'
     - '^\d{1,3}$'
-  # en-tête d'artiste : « ZORN, ANDERS. Swedish; born 1860… »
-  artist_header: '^[A-Z][A-Z’''\-]{2,}(?:\s[A-Z][A-Z’''\-]+)*,\s+\S'
-  artist_confirm: ';|\bborn\b|\bdied\b|\bactive\b|\bSee\b'
-  artist_end: '[.;]\s+(?=[A-Z][a-zé-]+(?:[;,\s]|$))|;'
-  # titre de notice : mots en majuscules suivis d'un point (« THE HILL. On a roadway… »)
-  title: '^(?:[A-Z]\d{1,4} ?-\d{1,3}\s+)?(?P<title>(?:[A-Z0-9’''\-,:()]+\.?\s+)*[A-Z0-9’''\-,:()]+)\.(?=\s|$)'
-  credit_start: '^(?:Gift|Gifts|Bequest|Purchase|Lent|Anonymous\s+gift|Bought|Presented)\b'
+  # en-tête d'artiste : « ZORN, ANDERS. Swedish; born 1860… », « GIOTTO DI BONDONE. Italian… »,
+  # « RAPHAEL; real name… ». Testé après les parasites de tête, en retrait de la colonne.
+  artist_header: '^(?:Ma?c)?[A-Z][A-Z’''\-]+'
+  artist_confirm: '\b(?:American|English|British|French|German|Dutch|Flemish|Italian|Spanish|Austrian|Belgian|Swiss|Russian|Swedish|Norwegian|Danish|Polish|Hungarian|Scottish|Irish|Greek|Portuguese|Bohemian|Canadian|Japanese|Chinese)(?:\s*\([^)]*\))?\s*[;:.,]|\b(?:born|died|active|contemporary|real name|also known|known also|usually called)\b'
+  artist_end: '[.;]\s+(?=(?:[A-Z][a-zé-]+|real|also|known|usually)(?:[;,:.\s(]|$))|;'
+  # nom seul dans la marge (suite dans la colonne, à la même hauteur)
+  artist_name_only: '^(?:Ma?c)?[A-Z][A-Z’''\-]+(?: [A-Z][A-Z’''\-]+)*\s*[,;.]*$'
+  artist_school: '^[A-Z]{4,} SCHOOL(?=[.;,]|$)'
+  # renvoi (« BONDONE. See Giotto di Bondone. ») : ferme la notice, ce n'est pas un artiste
+  artist_see: '^(?:Ma?c)?[A-Z][A-Z’''\-]+[^.]{0,60}?[.;,]\s*See\b'
+  heading_outdent: 0.05
+  plate_max_chars: 35   # planches : légendes seules, parfois renversées
+  running_head: '^(?:Ma?c)?[A-Z][A-Z’''. ,\-]{2,}(?:\s*[—–=-]+\s*(?:Ma?c)?[A-Z][A-Z’''. ,\-]+)?\s*[:;]?$'
+  running_head_max_y: 0.12
+  # mention d'attribution placée avant le titre : ne fait pas à elle seule un titre
+  attribution_label: '^\W*(?:Copy AFTER|SCHOOL OF|ATTRIBUTED TO)\b'
+  caption_byline: '^BY [A-Z][A-Z .,’''\-]+$'
+  # titre de notice : mots en majuscules suivis d'un point (« THE HILL. On a roadway… »), sur une
+  # à trois lignes ; cote, salle et parasites de tête exclus
+  title: '^(?:(?:[A-Za-z1]{1,4}[\dIlOoiaS!|$]{0,4}(?:\s?-\s?[\dIlr!|]{1,3}){1,2}[.,]?|Gallery|Stairway|Wing\s+\S{1,3}|\d{1,2}[%A-Za-z]?|[a-d]\.)\s+|[^\sA-Za-z0-9(]{1,3}\s*)*(?P<title>(?:(?!\(\s*\d)(?:Mr|Mrs|Dr|Mme|Mlle|St|Jr|Sr|No|Ma?c[A-Z]+|\([^()]*\)|[A-Z0-9’''\-—_,:()?]+)(?:\.?\s+|;\s+|\.(?=[A-Z]{2})))*(?!\(\s*\d)(?:\([^()]*\)|Ma?c[A-Z]+|[A-Z0-9’''\-—_,:()?]+))(?:[.;]{1,2}(?=[\s_’]|$)|:(?=\n|$)|(?=\s*\(\s*1\d{3}))'
+  title_reject_follow: '(?:Bulletin|Signed|Dated|Inscribed)\b'
+  metadata_line: '\b(?:Signed|Inscribed|Dated|Bulletin)\b'
+  credit_start: '^[^A-Za-z]{0,3}(?:Gift|Gifts|Bequest|Purchase|Lent|Anonymous\s+gift|Bought|Presented)\b'
   credit_year: '(?:1[89]\d\d|19[0-2]\d)\s*\.?\s*$'
   credit_max_lines: 3
   bio_max_blocks: 2

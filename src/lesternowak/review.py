@@ -248,6 +248,8 @@ def ia_notices_items(slice_dir: Path) -> list[ReviewItem]:
     items: list[ReviewItem] = []
     first_span: dict[str, Span] = {}
     for lk in links:
+        if lk.status == LinkStatus.unresolved:  # aucune proposition à vérifier
+            continue
         sp, art = spans[lk.span_id], arts[lk.artwork_id]
         first_span.setdefault(art.id, sp)
         r = res.get(art.id)

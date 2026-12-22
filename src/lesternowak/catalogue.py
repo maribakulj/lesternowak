@@ -24,6 +24,7 @@ from rapidfuzz import fuzz
 
 from lesternowak import export
 from lesternowak.alto import AltoPage, Block, Illustration, Line, parse_alto, union
+from lesternowak.content import content_flag
 from lesternowak.gallica import (
     GallicaClient,
     GallicaHTTPError,
@@ -59,6 +60,15 @@ IMAGE_REUSE_ACTIONS = ("publish_image", "redistribute_image", "tdm", "remote_llm
 
 
 @dataclass
+class RunningHead:
+    """Titre courant de page : parmi les premières lignes, en haut (ALTO seulement)."""
+
+    pattern: re.Pattern
+    max_y: float
+    first_lines: int = 2
+
+
+@dataclass
 class Segmentation:
     notice_start: re.Pattern
     max_gap: int = 5
@@ -67,6 +77,11 @@ class Segmentation:
     skip_lines: list[re.Pattern] = field(default_factory=list)
     caption_number: re.Pattern | None = None
     loose: re.Pattern | None = None  # notice_start tolérant aux confusions OCR du numéro
+    running_head: RunningHead | None = None
+    heading_reference: re.Pattern | None = None  # renvoi : clôt la notice, pas un artiste
+    heading_continuation: bool = False  # ligne suivant un intitulé : suite, pas un nouveau
+    artist_heading_reliable: bool = True  # sinon : clôt la notice, artiste non établi
+    cross_reference: re.Pattern | None = None  # notice qui n'est qu'un renvoi : aucun lien
 
 
 @dataclass
@@ -110,7 +125,16 @@ def load_config(path: Path) -> CatalogueConfig:
             artist_heading=rx("artist_heading"),
             skip_lines=[re.compile(x) for x in sg.get("skip_lines", [])],
             caption_number=rx("caption_number"),
+            heading_reference=rx("heading_reference"),
+            heading_continuation=bool(sg.get("heading_continuation", False)),
+            artist_heading_reliable=bool(sg.get("artist_heading_reliable", True)),
+            cross_reference=rx("cross_reference"),
         )
+        rh = sg.get("running_head")
+        if rh:
+            seg.running_head = RunningHead(
+                re.compile(rh["pattern"]), float(rh["max_y"]), int(rh.get("first_lines", 2))
+            )
         if "number" not in seg.notice_start.groupindex:
             raise ValueError(f"{path} : notice_start doit définir le groupe « number »")
         tok = r"(?P<number>\d{1,4})"
@@ -237,6 +261,12 @@ class Notice:
     flags: list[str] = field(default_factory=list)
     missing_after: list[int] = field(default_factory=list)  # numéros introuvables ensuite
     ocr_digit_fix: bool = False  # numéro lu malgré une confusion OCR (S/5, I/1, O/0, B/8)
+    suffix: str = ""  # « bis », « ter »
+    artist_name: str | None = None  # nom dans l'intitulé (groupe « name »), extrait exact
+
+    @property
+    def catalogue_number(self) -> str:
+        return f"{self.number} {self.suffix}".strip()
 
 
 class Cand(NamedTuple):
@@ -247,6 +277,7 @@ class Cand(NamedTuple):
     loose: bool = False  # numéro reconstitué après confusion OCR
     end: int | None = None
     alts: tuple[int, ...] = ()  # lectures possibles du jeton (confusions OCR)
+    suffix: str = ""
 
 
 # confusions OCR courantes lettre -> chiffres possibles ; « S » vaut aussi 3 et 6 (relevé sur le
@@ -279,14 +310,24 @@ def _candidates(pages: list[AltoPage], seg: Segmentation):
                 m = seg.notice_start.match(ln.text)
                 if m:
                     end = m.groupdict().get("number_end")
-                    yield Cand(pi, bi, li, int(m.group("number")), False, int(end) if end else None)
+                    yield Cand(
+                        pi,
+                        bi,
+                        li,
+                        int(m.group("number")),
+                        False,
+                        int(end) if end else None,
+                        suffix=(m.groupdict().get("suffix") or "").lower(),
+                    )
                     continue
                 m = seg.loose.match(ln.text) if seg.loose else None
                 if m:
                     alts = _readings(m.group("number"))
                     if alts:
                         end = m.groupdict().get("number_end")
-                        yield Cand(pi, bi, li, alts[0], True, int(end) if end else None, alts)
+                        suffix = (m.groupdict().get("suffix") or "").lower()
+                        end = int(end) if end else None
+                        yield Cand(pi, bi, li, alts[0], True, end, alts, suffix)
 
 
 def accepted_starts(cands, max_gap: int, first_max: int) -> list[Cand]:
@@ -296,8 +337,14 @@ def accepted_starts(cands, max_gap: int, first_max: int) -> list[Cand]:
     cs = [Cand(*c) for c in cands]
     out: list[Cand] = []
     last = None
+    suffixed: set[tuple[int, str]] = set()
     for k, c in enumerate(cs):
         n = c.number
+        if c.suffix and not c.loose and n == last:  # « 60 bis » après « 60 »
+            if (n, c.suffix) not in suffixed:
+                suffixed.add((n, c.suffix))
+                out.append(c)
+            continue
         if c.loose:  # accepté seulement si le numéro attendu fait partie des lectures possibles
             ok = last is not None and (last + 1) in c.alts
             if ok:
@@ -310,8 +357,39 @@ def accepted_starts(cands, max_gap: int, first_max: int) -> list[Cand]:
                 ok = n < nxt <= n + max_gap
         if ok:
             out.append(c)
+            if c.suffix:
+                suffixed.add((n, c.suffix))
             last = c.end if c.end and c.end >= n else n
     return out
+
+
+def running_head_lines(page: AltoPage, rh: RunningHead | None) -> dict[tuple[int, int], str]:
+    """{(bloc, ligne): texte} des lignes de titre courant d'une page."""
+    if rh is None:
+        return {}
+    first = itertools.islice(
+        ((bi, li, ln) for bi, b in enumerate(page.blocks) for li, ln in enumerate(b.lines)),
+        rh.first_lines,
+    )
+    return {
+        (bi, li): ln.text
+        for bi, li, ln in first
+        if ln.bbox[3] > 0 and ln.bbox[1] < rh.max_y and rh.pattern.search(ln.text)
+    }
+
+
+def _name_key(s: str) -> str:
+    s = re.sub(r"[(\[{][^)\]}]*[)\]}]?", " ", s)
+    s = re.sub(r"\d+|\b(?:Il|ll)\b", " ", s)
+    return _norm(s).replace(" ", "")
+
+
+def head_conflicts(running: str, artist: str, threshold: float = 75) -> bool:
+    """Le titre courant ne ressemble pas à l'artiste (OCR toléré) ; sans nom lisible : non."""
+    a, b = _name_key(running), _name_key(artist)
+    if len(a) < 3 or len(b) < 3:
+        return False
+    return fuzz.partial_ratio(a, b) < threshold
 
 
 def segment(pages: list[AltoPage], seg: Segmentation) -> list[Notice]:
@@ -322,39 +400,72 @@ def segment(pages: list[AltoPage], seg: Segmentation) -> list[Notice]:
     notices: list[Notice] = []
     cur: Notice | None = None
     artist: str | None = None
+    name: str | None = None
+    n_line = 0
+    last_heading = -2  # rang de la dernière ligne d'intitulé (ou de sa suite)
     for pi, pg in enumerate(pages):
+        running = running_head_lines(pg, seg.running_head)
+        first_on_page = len(notices)
         for bi, b in enumerate(pg.blocks):
             run_start = None  # première ligne de la série courante dans ce bloc
             for li, ln in enumerate(b.lines):
+                n_line += 1
                 key = (pi, bi, li)
+                if (bi, li) in running:  # ni intitulé ni passage ; la notice continue
+                    if cur is not None and run_start is not None:
+                        cur.runs.append((pi, bi, run_start, li - 1))
+                    run_start = None
+                    continue
                 skip = any(s.search(ln.text) for s in seg.skip_lines)
                 is_cap = bool(seg.caption_number and seg.caption_number.search(ln.text)) and (
                     len(ln.text) < 60
                 )
-                head = bool(seg.artist_heading and seg.artist_heading.match(ln.text))
+                m = seg.artist_heading.match(ln.text) if seg.artist_heading else None
+                ref = bool(m and seg.heading_reference and seg.heading_reference.search(ln.text))
+                if m and not ref and seg.heading_continuation and last_heading == n_line - 1:
+                    last_heading = n_line  # suite de l'intitulé (nom sur deux lignes)
+                    continue
                 if key in starts:
                     if cur is not None and run_start is not None:
                         cur.runs.append((pi, bi, run_start, li - 1))
                     c = starts[key]
                     cur = Notice(
-                        c.number, ln.text, artist, pi, end_number=c.end, ocr_digit_fix=c.loose
+                        c.number,
+                        ln.text,
+                        artist,
+                        pi,
+                        end_number=c.end,
+                        ocr_digit_fix=c.loose,
+                        suffix=c.suffix,
+                        artist_name=name,
                     )
                     notices.append(cur)
                     run_start = li
                     continue
-                breaker = skip or is_cap or head
+                breaker = skip or is_cap or bool(m)
                 if breaker:
                     if cur is not None and run_start is not None:
                         cur.runs.append((pi, bi, run_start, li - 1))
                     run_start = None
-                    if head:
-                        artist = ln.text
+                    if m:
+                        if not ref:
+                            artist = ln.text
+                            name = m.groupdict().get("name") or ln.text
+                            last_heading = n_line
                         cur = None  # un intitulé d'artiste clôt la notice précédente
                     continue
                 if cur is not None and run_start is None:
                     run_start = li
             if cur is not None and run_start is not None:
                 cur.runs.append((pi, bi, run_start, len(b.lines) - 1))
+        if artist is not None and any(head_conflicts(t, name or artist) for t in running.values()):
+            for nt in notices[first_on_page:]:
+                if nt.artist_heading == artist:
+                    nt.flags.append("artist_heading_conflict")
+    if not seg.artist_heading_reliable:
+        for nt in notices:
+            nt.artist_heading = nt.artist_name = None
+            nt.flags.append("artist_not_established")
     mark_gaps(notices)
     return notices
 
@@ -812,8 +923,10 @@ def _assemble(cfg, client, out, sheet, pages, oai_xml, t0, notes, ref_index, cou
     artworks: list[Artwork] = []
     links: list[Link] = []
     figures: list[Figure] = []
-    notice_texts: dict[int, str] = {}
+    notice_texts: dict[str, str] = {}
     art_by_number: dict[int, Artwork] = {}
+    artist_names: dict[str, str] = {}
+    n_crossref = 0
     pdata = [p.page for p in pages]
     notices_all: list[Notice] = []
 
@@ -851,14 +964,19 @@ def _assemble(cfg, client, out, sheet, pages, oai_xml, t0, notes, ref_index, cou
     if cfg.segmentation is not None:
         notices = segment(pdata, cfg.segmentation)
         notices_all = notices
+        xref = cfg.segmentation.cross_reference
         for nt in notices:
-            local_id = f"{cfg.id}#{nt.number}"
+            number = nt.catalogue_number
+            if xref and xref.search(nt.label):  # renvoi : pas une œuvre
+                n_crossref += 1
+                continue
+            local_id = f"{cfg.id}#{nt.number}{nt.suffix}"
             art = Artwork(
                 id="loc_" + _sha(local_id)[:12],
                 artwork_local_id=local_id,
                 local_label=nt.label,
                 artist_heading=nt.artist_heading,
-                catalogue_number=str(nt.number),
+                catalogue_number=number,
                 title=nt.label,
                 flags=[*nt.flags, *(["ocr_number_repaired"] if nt.ocr_digit_fix else [])],
             )
@@ -867,7 +985,12 @@ def _assemble(cfg, client, out, sheet, pages, oai_xml, t0, notes, ref_index, cou
             texts = []
             for para, (pi, bi, l0, l1) in enumerate(nt.runs):
                 lines = pages[pi].page.blocks[bi].lines[l0 : l1 + 1]
-                sp = mk_span(pi, lines, bi, para, f"notice {nt.number}")
+                sp = mk_span(pi, lines, bi, para, f"notice {number}")
+                sp.content_flag = content_flag(
+                    sp.text,
+                    cfg.language,
+                    heading=nt.label if sp.text.startswith(nt.label) else None,
+                )
                 texts.append(sp.text)
                 if sp.quality_flag:  # conservé, jamais lié
                     continue
@@ -884,7 +1007,7 @@ def _assemble(cfg, client, out, sheet, pages, oai_xml, t0, notes, ref_index, cou
                                 quoted_heading=nt.label,
                                 explanation=(
                                     f"E1 : paragraphe {para + 1} compris entre le début de la "
-                                    f"notice n° {nt.number} (« {nt.label} », vue {pages[pi].view}) "
+                                    f"notice n° {number} (« {nt.label} », vue {pages[pi].view}) "
                                     "et le début de la suivante ; rattachement par la structure "
                                     "de notice, non validé."
                                     + (
@@ -902,11 +1025,14 @@ def _assemble(cfg, client, out, sheet, pages, oai_xml, t0, notes, ref_index, cou
                         run_id=run.id,
                     )
                 )
-            notice_texts[nt.number] = "\n".join(texts)
+            notice_texts[number] = "\n".join(texts)
             artworks.append(art)
-            art_by_number[nt.number] = art
+            if nt.artist_name:
+                artist_names[art.id] = nt.artist_name
+            if not nt.suffix:  # une légende « n° 60 » ne désigne pas le « 60 bis »
+                art_by_number[nt.number] = art
         # e. résolution externe
-        _resolve_all(cfg, artworks, notice_texts, ref_index)
+        _resolve_all(cfg, artworks, notice_texts, ref_index, artist_names)
     else:  # article : un passage par bloc de texte, aucune notice, aucun lien (abstention)
         for pi, pd in enumerate(pages):
             for bi, b in enumerate(pd.page.blocks):
@@ -989,7 +1115,7 @@ def _assemble(cfg, client, out, sheet, pages, oai_xml, t0, notes, ref_index, cou
             "captured_at": t0.isoformat(),
         },
     )
-    nums = [int(a.catalogue_number) for a in artworks]
+    nums = [nt.number for nt in notices_all]
     missing = sum(len(nt.missing_after) for nt in notices_all)
     span_nums = (max(nums) - min(nums) + 1) if nums else 0
     n_res = sum(1 for a in artworks if a.resolution and a.resolution.status == "resolved")
@@ -1011,6 +1137,11 @@ def _assemble(cfg, client, out, sheet, pages, oai_xml, t0, notes, ref_index, cou
         "spans_with_normalizations": sum(1 for sp in spans.values() if sp.normalizations),
         "resolved": n_res,
         "unresolved": len(artworks) - n_res,
+        "no_analysis_spans": sum(sp.content_flag == "no_analysis" for sp in spans.values()),
+        "notices_without_artist": sum(a.artist_heading is None for a in artworks),
+        "suffixed_notices": sum(" " in a.catalogue_number for a in artworks),
+        "cross_reference_notices": n_crossref,
+        "artist_heading_conflicts": sum("artist_heading_conflict" in a.flags for a in artworks),
         "notes": notes,
         **counts,
         "seconds": round((datetime.now(UTC) - t0).total_seconds(), 1),
@@ -1080,7 +1211,13 @@ def _fmt_missing(nums: list[int]) -> str:
     return ", ".join(map(str, nums[:6])) + (" …" if len(nums) > 6 else "")
 
 
-def _resolve_all(cfg, artworks: list[Artwork], notice_texts: dict[int, str], ref_index) -> None:
+def _resolve_all(
+    cfg,
+    artworks: list[Artwork],
+    notice_texts: dict[str, str],
+    ref_index,
+    artist_names: dict[str, str],
+) -> None:
     from lesternowak.referentials import LocalAttrs, resolve
 
     for art in artworks:
@@ -1090,8 +1227,9 @@ def _resolve_all(cfg, artworks: list[Artwork], notice_texts: dict[int, str], ref
                 reason="aucun référentiel d'œuvres configuré pour cette source",
             )
             continue
-        text = notice_texts.get(int(art.catalogue_number), "")
-        artist = re.sub(r"\s*\.\s*\d*\s*$", "", art.artist_heading or "") or None
+        text = notice_texts.get(art.catalogue_number, "")
+        heading = artist_names.get(art.id) or art.artist_heading or ""
+        artist = re.sub(r"\s*\.\s*\d*\s*$", "", heading) or None
         res = resolve(LocalAttrs(artist=artist, dimensions_cm=local_dimensions_cm(text)), ref_index)
         art.resolution = Resolution(
             status=res.status,

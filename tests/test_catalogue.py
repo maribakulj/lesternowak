@@ -329,3 +329,132 @@ def test_alto_http_error_skips_page_without_crash(env):
     rep, _out, _ = run_build(env, opener)
     assert rep["alto_errors"] == 1 and any("vue 4" in n for n in rep["notes"])
     assert rep["pages_alto"] == 5 and rep["notices"] >= 4
+
+
+# --- correctifs de la voie Gallica : fixtures synthétiques avec les règles des configs du dépôt ---
+
+
+def repo_seg(prefix):
+    path = next(Path("config/catalogues").glob(f"{prefix}*.yaml"))
+    return cat.load_config(path).segmentation
+
+
+def pages_of(*pages):
+    """Une page = liste de blocs ; la 1re ligne est en haut de page (y = 0,05)."""
+    return [parse_alto(alto_xml(blocks)) for blocks in pages]
+
+
+def texts(pages, notice):
+    return [ln.text for pi, bi, a, b in notice.runs for ln in pages[pi].blocks[bi].lines[a : b + 1]]
+
+
+def test_running_head_is_neither_heading_nor_passage_and_keeps_notice_open():
+    seg = repo_seg("villot-1875")
+    pages = pages_of(
+        [["DURAND (Paul), né à Lyon.", "1. Le repos.", "Début de la description."]],
+        [["DURAND. 9", "suite de la description."]],  # 1re ligne d'un bloc plus grand
+    )
+    (n,) = cat.segment(pages, seg)
+    assert n.artist_heading == "DURAND (Paul), né à Lyon." and n.artist_name == "DURAND (Paul)"
+    assert texts(pages, n) == [
+        "1. Le repos.",
+        "Début de la description.",
+        "suite de la description.",
+    ]
+    assert "artist_heading_conflict" not in n.flags
+
+
+def test_heading_closes_notice_and_biography_belongs_to_nothing():
+    seg = repo_seg("villot-1875")
+    pages = pages_of(
+        [
+            [
+                "MARTIN (Luc), peintre.",
+                "1. Une Vierge.",
+                "H. 0, 57.— L. 0, 40.",
+                "ANDREAS. MEDIOLANENSIS. FA. 1503.",
+                "BERNARD (Jean), né à Parme,",
+                "PARMA, peintre et graveur, mort jeune.",
+                "Biographie de Bernard.",
+                "2. Un portrait.",
+                "ALEXANDRE VÉRONÈSE. — Voir TURCHI.",
+                "texte hors notice",
+                "3. Un paysage.",
+            ]
+        ]
+    )
+    n1, n2, n3 = cat.segment(pages, seg)
+    assert texts(pages, n1)[-1] == "ANDREAS. MEDIOLANENSIS. FA. 1503."
+    assert texts(pages, n2) == ["2. Un portrait."] and texts(pages, n3) == ["3. Un paysage."]
+    assert n2.artist_heading == n3.artist_heading == "BERNARD (Jean), né à Parme,"
+
+
+def test_running_head_conflict_flags_without_replacing_artist():
+    seg = repo_seg("villot-1875")
+    pages = pages_of(
+        [["DURAND (Paul), né à Lyon.", "1. Un."]],
+        [["ZANETTI. 3", "2. Deux."]],
+    )
+    n1, n2 = cat.segment(pages, seg)
+    assert n1.flags == [] and n2.flags == ["artist_heading_conflict"]
+    assert n2.artist_heading == "DURAND (Paul), né à Lyon."
+
+
+def test_berthomieu_damaged_headings_are_kept_as_read():
+    rx = repo_seg("berthomieu").artist_heading
+    for line in [
+        "\\TIEN (Joseph-Marie, comte), peintre.",
+        "^ENGELIN (Alphonse). Lyon.",
+        '"ATTIER (Jean-Marc). Paris.',
+        "IUGAUD (attribué à).",
+        "OGER, (Louis). Paris.",
+        "HAUSSÂT (Henri).",
+        "CAUNiS (Antoine de), peintre.",
+        "BOUCHER (ou son École).",
+        "PATEL (attribué à).",
+        "INCONNUS",
+        "XVIIe siècle.",
+        "XVIIe siècle (Début du).",
+        "XVIIIe siècle. — École de Poussin.",
+        "XVII e siècle.",
+        "VIII e siècle.",
+        "siècle.",
+    ]:
+        assert rx.match(line), line
+    for line in ["Élève de Gros (Paris).", "siècle, une famille qui", "H. 0, 57 (environ)."]:
+        assert not rx.match(line), line
+
+
+def test_unreliable_headings_close_notices_without_artist():
+    seg = repo_seg("villot-1849")
+    pages = pages_of([["1. Un.", "CORREGE (ÉCOLE DE).", "biographie", "2. La Joconde."]])
+    n1, n2 = cat.segment(pages, seg)
+    assert texts(pages, n1) == ["1. Un."] and n2.artist_heading is None
+    assert n2.flags == ["artist_not_established"]
+
+
+def test_bis_notices_and_report_counts(env, monkeypatch):
+    seg = repo_seg("villot-1875")
+    pages = pages_of(
+        [["1. Un.", "1 bis. La Circoncision.", "1 bis. répété", "2 bis Deux.", "3. Fin."]]
+    )
+    assert [n.catalogue_number for n in cat.segment(pages, seg)] == ["1", "1 bis", "2 bis", "3"]
+    _, cfgp = env
+    cfg = {**CFG, "segmentation": {**CFG["segmentation"]}}
+    cfg["segmentation"]["notice_start"] = (
+        r"^\s*(?P<number>\d{1,4})(?:\s*(?P<suffix>bis|ter)\b\s*\.?|\s*\.)\s+(?=\S)"
+    )
+    cfg["segmentation"]["cross_reference"] = r"^\s*\d+\s*\.\s+Voir\s+le\s+n"
+    cfgp.write_text(yaml.safe_dump(cfg))
+    monkeypatch.setitem(PAGES, 3, [["2. Tableau.", "2 bis. Autre tableau."]])
+    monkeypatch.setitem(PAGES, 4, [["3. Voir le n° 2 bis."]])
+    rep, out, _ = run_build(env, server()[0])
+    arts = {a.catalogue_number: a for a in export.read_jsonl(out / "artworks.jsonl", cat.Artwork)}
+    assert arts["2 bis"].artwork_local_id == "fake-vol#2bis" and "3" not in arts
+    assert rep["suffixed_notices"] == 1 and rep["cross_reference_notices"] == 1
+    assert rep["notices_without_artist"] == 0 and rep["artist_heading_conflicts"] == 0
+    spans = export.read_jsonl(out / "spans.jsonl", Span)
+    flagged = [s for s in spans if s.content_flag == "no_analysis"]
+    assert rep["no_analysis_spans"] == len(flagged) > 0
+    linked = {lk.span_id for lk in export.read_jsonl(out / "links.jsonl", Link)}
+    assert any(s.id in linked for s in flagged)

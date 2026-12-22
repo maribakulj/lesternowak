@@ -7,6 +7,7 @@ import pytest
 
 from lesternowak import export, review
 from lesternowak import ia_djvu as ia
+from lesternowak.alto import AltoPage, Block, Line
 from lesternowak.models import ArtworkRef, Link, LinkStatus, Span
 from lesternowak.referentials import ReferenceArtwork
 
@@ -232,3 +233,227 @@ def test_met_image_rights_three_cases():
     assert "domaine public" in d[0].basis
     other = ia.met_image_rights({"image_license": "restricted", "image_url": "x"}, at)
     assert [x.decision.value for x in other] == ["unknown"]
+
+
+# --- mise en page du Met (pages synthétiques) ---------------------------------------------------
+
+M, C, W = 0.10, 0.21, 0.001  # marge, colonne, largeur d'un caractère (coordonnées 0-1)
+PROSE = "A wide landscape with a river in the foreground and trees."
+DIMS = "H. 10 in. W. 20 in. Canvas."
+
+
+def page(*blocks) -> AltoPage:
+    """Bloc = liste de (x, y, texte) ; page carrée de 1000 px."""
+    bs = []
+    for i, rows in enumerate(blocks):
+        lines = []
+        for x, y, t in rows:
+            bb = (x, y, min(x + W * len(t), 0.99), y + 0.012)
+            lines.append(Line(t, bb, (x * 1000, y * 1000, (bb[2] - x) * 1000, 12.0)))
+        bs.append(Block(f"P{i}", (0, 0, 1, 1), lines))
+    return AltoPage(1000, 1000, "djvu_pixel", bs, [], ia._layout(bs))
+
+
+def col(y, *texts):
+    return [(C, y + 0.02 * i, t) for i, t in enumerate(texts)]
+
+
+def notice(y, title, credit="Gift of John Doe, 1900."):
+    return [col(y, f"{title}. {PROSE}"), col(y + 0.02, DIMS), col(y + 0.04, credit)]
+
+
+def seg(*pages):
+    return ia.segment_volume(list(pages), cfg().segmentation, 1, len(pages))
+
+
+def attrs(n, *pages):
+    out = ia.extract_attrs(n, dict(enumerate("abcdefgh")), cfg().segmentation)
+    for a in out:
+        text = pages["abcdefgh".index(a["asset_id"])].text
+        assert text[a["char_start"] : a["char_end"]] == a["text"]
+    return {a["kind"]: a for a in out}
+
+
+@pytest.mark.parametrize(
+    "header, value",
+    [
+        ("GIOTTO DI BONDONE. Italian (Florentine); born 1266.", "GIOTTO DI BONDONE"),
+        ("RAPHAEL; real name Raffaello Sanzio. Italian; born 1483.", "RAPHAEL"),
+        ("MASTER OF THE HOLY KINSHIP. German; unknown.", "MASTER OF THE HOLY KINSHIP"),
+        ("SPANISH SCHOOL.", "SPANISH SCHOOL"),
+        ("REMBRANDT HARMENSZ. VAN RYN. Dutch; born 1606", "REMBRANDT HARMENSZ. VAN RYN"),
+        ("\u2018BIDA, ALEXANDER. French; born 1813.", "ALEXANDER BIDA"),
+        ("-BLARENBERGHE, Henri. French; born 1741.", "Henri BLARENBERGHE"),
+        ("~ POELENBURGH, Cornelis. Dutch; born 1586.", "Cornelis POELENBURGH"),
+        ("DE WIT, Jacos. Dutch; born 1695.", "Jacos DE WIT"),
+        ("LE NAIN, THE BroTHers. French; born at Laon.", "THE BroTHers LE NAIN"),
+        ("McENTEE, Jervis. American; born 1828.", "Jervis McENTEE"),
+    ],
+)
+def test_artist_header_forms(header, value):
+    p = page([(M, 0.2, header)], col(0.25, "Studied in Rome and elsewhere."), *notice(0.3, "A MAN"))
+    (n,) = seg(p).notices
+    assert ia.artist_value(n.artist) == value
+
+
+def test_header_inside_block_after_renvoi_and_renvoi_is_not_artist():
+    p = page(
+        [(M, 0.2, "CEULEN. See Janssens."), (M, 0.22, "CEZANNE, Paut. French; born 1839.")],
+        *notice(0.3, "STILL LIFE"),
+    )
+    s = seg(p)
+    assert s.renvois == 1 and s.notices[0].artist.name.startswith("CEZANNE")
+    p = page([(M, 0.2, "CORREGGIO; real name Antonio Allegri. Italian; born 1494.")])
+    assert len(seg(p).headings) == 1
+
+
+def test_split_header_paired_by_height_and_exact_excerpts():
+    p = page(
+        [(M, 0.40, "HOMER,")],  # marge : précède la colonne dans le flux
+        *notice(0.10, "THE FORGE"),
+        col(0.40, "WinsLow. American; born 1836."),
+        *notice(0.45, "CANNON ROCK"),
+    )
+    a, b = seg(p).notices
+    assert a.artist is None and b.artist.text == "HOMER, WinsLow. American; born 1836."
+    got = attrs(b, p)
+    assert got["artist"]["text"] == "HOMER," and got["artist_given"]["text"] == "WinsLow"
+    assert got["artist"]["value"] == "WinsLow HOMER"
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "WALT WHITMAN. (1819-1892; American poet.) Life-size.",
+        "HENRY CLAY. (1777-1852; American statesman.)",
+        "CASTLE OF SAN SERVANDO, TOLEDO. A valley",
+        "CHALE CHURCH, ISLE OF WIGHT, ENGLAND.",
+    ],
+)
+def test_work_title_is_not_an_artist(title):
+    p = page([(M, 0.1, "Gallery")], col(0.2, title, PROSE), col(0.3, DIMS))
+    s = seg(p)
+    assert not s.headings and len(s.notices) == 1 and s.notices[0].title
+
+
+def test_running_head_conflict_keeps_artist():
+    p = page(
+        [(0.45, 0.05, "METSU — MICHEL")],
+        [(M, 0.2, "MEYER, Simon. German; born 1800.")],
+        *notice(0.3, "THE LETTER"),
+    )
+    q = page(
+        [(M, 0.2, "METSU, Gabriel. Dutch; born 1630 at Leyden.")],
+        [(M, 0.4, "MICHEL, Georges. French; born 1763.")],
+    )
+    (n,) = seg(p, q).notices
+    assert n.flags == [] and n.artist.name.startswith("MEYER")  # « MEY » dans l'intervalle
+    p = page(
+        [(0.45, 0.05, "METSU — MICHEL")],
+        [(M, 0.2, "DOSSI, Dosso. Italian; born 1479.")],
+        *notice(0.3, "THE LETTER"),
+    )
+    (n,) = seg(p, q).notices
+    assert n.flags == ["artist_heading_conflict"] and n.artist.name.startswith("DOSSI")
+    assert not ia.heading_compatible("HOMER", ("METSU", "MICHEL"))
+    assert ia.heading_compatible("McENTEE", ("MACCAMERON", "MADRAZO"))
+
+
+@pytest.mark.parametrize(
+    "credit", ["Gift of John Doe, rg1t.", ", Gift of John Doe, 1900.", "Gift of John Doe."]
+)
+def test_next_title_closes_notice_with_unread_credit(credit):
+    p = page(*notice(0.1, "THE WHALE SHIP", credit), *notice(0.3, "THE GRAND CANAL, VENICE"))
+    assert [n.title.text for n in seg(p).notices] == ["THE WHALE SHIP", "THE GRAND CANAL, VENICE"]
+
+
+def test_second_dimensions_without_title_is_one_notice_with_title_is_flagged():
+    p = page(col(0.1, f"THE SAINTS. {PROSE}", "Left panel: H. 10 in. W. 5 in.", DIMS))
+    (n,) = seg(p).notices
+    assert n.flags == []
+    p = page(col(0.1, f"THE HILL. {PROSE}", DIMS, "Thee GATHER", "THE OTHER WORK", DIMS))
+    (n,) = seg(p).notices
+    assert "segmentation_uncertain" in n.flags
+
+
+def test_signature_is_not_a_title():
+    p = page(col(0.1, f"THE HILL. {PROSE}", DIMS, "Signed: D. BAIXE-", "RAS 1886."))
+    assert len(seg(p).notices) == 1
+
+
+def test_biography_tail_not_in_notice():
+    p = page(
+        [(M, 0.1, "KOEKKOEK, Barend. Dutch; born 1803.")],
+        col(0.15, "1674. Traveled in his youth."),
+        col(0.20, "burg; died 1862 at Cleves."),
+        col(0.25, "Pupil of his father."),
+        *notice(0.3, "WINTER LANDSCAPE"),
+    )
+    (n,) = seg(p).notices
+    assert n.title.text == "WINTER LANDSCAPE" and n.lines[0][2].text.startswith("WINTER")
+
+
+def test_multiline_title_margin_code_and_missing_title():
+    p = page(col(0.1, "SEARCHLIGHT, HARBOR ENTRANCE, SANTIAGO", "DE CUBA. In the foreground."))
+    (n,) = seg(p).notices
+    t = attrs(n, p)["title"]
+    assert t["value"] == "SEARCHLIGHT, HARBOR ENTRANCE, SANTIAGO DE CUBA" and "\n" in t["text"]
+    p = page(col(0.1, f"M261-4 YOUNG GIRL PEELING APPLES. {PROSE}"))
+    assert attrs(seg(p).notices[0], p)["title"]["text"] == "YOUNG GIRL PEELING APPLES"
+    for bad in (DIMS, "1674. Traveled in his youth.", "B83-1 and others, see the list."):
+        (n,) = seg(page(col(0.1, bad, PROSE))).notices
+        assert n.title is None and "title_missing" in n.flags
+
+
+def test_page_break_continuation_joins_previous_notice():
+    p = page(col(0.8, f"THE HILL. {PROSE}"))
+    q = page(
+        col(0.1, "and the sky is pale copper color all around.", DIMS, "Gift of John Doe, 1900.")
+    )
+    (n,) = seg(p, q).notices
+    assert n.title.text == "THE HILL" and n.credit
+
+
+def test_plate_captions_ignored():
+    plate = page([(0.4, 0.8, "THE NATIVITY"), (0.4, 0.82, "BY FRA ANGELICO")])
+    p = page(
+        col(0.1, f"THE HILL. {PROSE}"),
+        [(0.3, 0.3, "ADORATION OF THE KINGS"), (0.3, 0.32, "BY QUENTIN MASSYS")],
+        col(0.4, DIMS),
+        col(0.45, "Gift of John Doe, 1900."),
+    )
+    (n,) = seg(plate, p).notices
+    assert not any("MASSYS" in ln.text or "ADORATION" in ln.text for _, _, ln in n.lines)
+
+
+def test_flags_make_links_unresolved_and_no_analysis_is_counted(tmp_path):
+    words = lambda y, t: (  # noqa: E731
+        "<PARAGRAPH><LINE>"
+        + "".join(
+            f'<WORD coords="{210 + 30 * i},{y + 12},{235 + 30 * i},{y}">{w}</WORD>'
+            for i, w in enumerate(t.split())
+        )
+        + "</LINE></PARAGRAPH>"
+    )
+    body = "".join(
+        words(y, t)
+        for y, t in (
+            (100, "THE HILL."),
+            (130, DIMS),
+            (160, "Gift of John Doe, 1900."),
+            (300, "1674. " + PROSE),
+        )
+    )
+    xml = f'<x><OBJECT width="1000" height="1000">{body}</OBJECT></x>'.encode()
+
+    def opener(url, headers):
+        return 200, {}, xml if url.endswith("_djvu.xml") else json.dumps(META).encode()
+
+    client = ia.IAClient(tmp_path / "cache", opener=opener, sleep=lambda s: None)
+    out = tmp_path / "slice"
+    rep = ia.build_ia_volume(cfg(), client, out, root=ROOT, refs=[ref("1", BIG)])
+    assert rep["flags"] == {"title_missing": 1} and rep["links_unresolved"] == 1
+    assert rep["spans_no_analysis"] == 1
+    arts = export.read_jsonl(out / "artworks.jsonl", ArtworkRef)
+    assert arts[1].title == "" and arts[1].resolution.reason.startswith("[title_missing]")
+    assert len(review.ia_notices_items(out)) == 1

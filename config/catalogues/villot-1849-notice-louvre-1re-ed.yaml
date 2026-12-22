@@ -11,10 +11,13 @@ pages:
   mode: auto
   max_pages: 120
 segmentation:
-  notice_start: '^\s*(?P<number>\d{1,4})\s*\.\s+(?=\S)'
+  notice_start: '^\s*(?P<number>\d{1,4})(?:\s*(?P<suffix>bis|ter)\b\s*\.?|\s*\.)\s+(?=\S)'
   max_gap: 5
   first_max: 5
   artist_heading: '^[A-ZÉÈÀÂÊÎÔÛÇ][A-ZÉÈÀÂÊÎÔÛÇ''’ .-]{3,}\s*(?:\([^)]*\))?\s*\.?\s*$'
+  # OCR des noms détruit : les intitulés lus closent la notice sans établir l'artiste
+  artist_heading_reliable: false
+  cross_reference: '^\s*\d{1,4}\s*\.\s+Voir\s+(?:le\s+|au\s+)?n'
   skip_lines:
     - '^\s*\d{1,3}\s+[A-ZÉÈÀÂÊÎÔÛÇ][A-ZÉÈÀÂÊÎÔÛÇ''’ .()-]{3,}\s*$'  # en-tête « folio NOM »
     - '^[A-ZÉÈÀÂÊÎÔÛÇ][A-ZÉÈÀÂÊÎÔÛÇ''’ .()-]{3,}\s\d{1,3}\s*$'
