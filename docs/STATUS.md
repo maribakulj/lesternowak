@@ -5,6 +5,9 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
 
 ## Où on en est (2026-12-22)
 
+- **Export (2026-12-22, 21 h)** : **3 717 paires, 45 volumes**. Liste fermée outillée (`closed-list-pack`,
+  `closed-list-score`) et confiée à deux lecteurs Sonnet (Sonnet = Opus sur Doucet p2 : 43/44, 0 autre notice) ;
+  Rouart : 49 planches non lues rattachées, 8/8 pièges.
 - **Export (2026-12-22, 20 h 30)** : **3 668 paires, 45 volumes** (vente Rouart 1912, tableaux et dessins : 48/50
   justes, 8/8 pièges ; premières notices qui décrivent l'œuvre). Biron 1914 et Aynard 1913 construits mais hors
   export (droits du texte non établis : Jules Mannheim, Leman).
