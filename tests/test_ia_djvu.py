@@ -203,3 +203,32 @@ def test_referential_departments_filter_candidates(tmp_path):
     other = ref("1", (71.1, 91.4)).model_copy(update={"department": "Egyptian Art"})
     rep, _ = _build(tmp_path, [other])
     assert rep["resolved"] == 0
+
+
+def test_met_image_rights_three_cases():
+    from datetime import UTC, datetime
+
+    at = datetime(2026, 12, 15, tzinfo=UTC)
+    api = {"image_license": "cc0", "image_url": "https://images.metmuseum.org/a.jpg"}
+    d = ia.met_image_rights(api, at)
+    assert {x.action for x in d if x.decision.value == "allow"} == {
+        "display_pilot",
+        *ia.IMAGE_REUSE_ACTIONS,
+    }
+    assert "Met Open Access" in d[0].basis
+    cc0 = {
+        "image_license": "cc0",
+        "image_url": "https://commons.wikimedia.org/wiki/Special:FilePath/A_one.jpg?width=800",
+    }
+    d = ia.met_image_rights(cc0, at)
+    assert len(d) == 6 and all(x.decision.value == "allow" for x in d)
+    assert "Wikimedia Commons (Wikidata P18), licence CC0" in d[0].basis
+    assert d[0].evidence_url == "https://commons.wikimedia.org/wiki/File:A_one.jpg"
+    pdm = {**cc0, "image_license": "public_domain"}
+    d = ia.met_image_rights(pdm, at)
+    allow = {x.action for x in d if x.decision.value == "allow"}
+    unk = {x.action for x in d if x.decision.value == "unknown"}
+    assert allow == {"display_pilot"} and unk == set(ia.IMAGE_REUSE_ACTIONS)
+    assert "domaine public" in d[0].basis
+    other = ia.met_image_rights({"image_license": "restricted", "image_url": "x"}, at)
+    assert [x.decision.value for x in other] == ["unknown"]

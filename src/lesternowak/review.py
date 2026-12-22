@@ -251,7 +251,7 @@ def ia_notices_items(slice_dir: Path) -> list[ReviewItem]:
         sp, art = spans[lk.span_id], arts[lk.artwork_id]
         first_span.setdefault(art.id, sp)
         r = res.get(art.id)
-        met = bool(r and r["image_license"] == "cc0" and r["image_url"])
+        met = bool(r and r["image_license"] in ("cc0", "public_domain") and r["image_url"])
         ev = lk.evidence[0]
         note = ""
         if r:
@@ -301,7 +301,7 @@ def ia_notices_items(slice_dir: Path) -> list[ReviewItem]:
         )
     for aid, r in res.items():
         art, sp = arts[aid], first_span[aid]
-        met = r["image_license"] == "cc0" and bool(r["image_url"])
+        met = r["image_license"] in ("cc0", "public_domain") and bool(r["image_url"])
         sig = r["signals"][0] if r["signals"] else {}
         items.append(
             ReviewItem(

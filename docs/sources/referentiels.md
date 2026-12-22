@@ -34,7 +34,11 @@ Commandes : `lesternowak ref-build met --csv` (voie en volume, recommandée, voi
   `/public/collection/v1/objects/{id}` pour les seuls objets résolus par un volume, au plus 1 requête
   par seconde, arrêt au premier 403/429 (statut consigné dans `data/ref/met-images-status.jsonl`,
   aucun nouvel essai, User-Agent inchangé). Non exécutée le 2026-12-14 (testée hors ligne).
-- Conséquence : `resolved_with_cc0_image` vaut 0 pour Met 1926 tant que `ref-images` n'a pas tourné.
+- Voie Wikidata (`ref-images met --via wikidata`, exécutée le 2026-12-15, API Met non réinterrogée) :
+  une requête SPARQL (P3634 -> P18) puis l'API de Commons (`LicenseShortName`). Image gardée si le
+  Met dit `is_public_domain` ET licence Commons CC0 (`cc0`) ou « Public domain » (`public_domain`,
+  seul `display_pilot` autorisé). Journal : `data/ref/met-images-wikidata.jsonl`.
+- `resolved_with_cc0_image` ne compte que le CC0 ; `resolved_with_displayable_image` ajoute le domaine public.
 - Le catalogue Met 1926 ne cherche ses candidats que dans European Paintings
   (`referential_departments` dans sa config) : le référentiel étendu multiplie le coût de résolution
   par 24 sans bénéfice pour des peintures.

@@ -255,3 +255,131 @@ def test_resolved_met_ids(tmp_path):
         + "\n"
     )
     assert resolved_met_ids([tmp_path]) == ["met:1"]
+
+
+def _wd_setup(tmp_path):
+    _build_csv(tmp_path, CSV_FIX.read_bytes())
+    refs = load_cache(tmp_path / "met.jsonl")
+    assert len(refs) >= 3 and all(r.is_public_domain for r in refs[:3])
+    nopd = refs[0].model_copy(
+        update={"ref_id": "met:999999", "external_id": "999999", "is_public_domain": False}
+    )
+    (tmp_path / "met.jsonl").write_text("".join(r.model_dump_json() + "\n" for r in [*refs, nopd]))
+    return refs[:3], nopd
+
+
+def _wd_http(pairs, licenses, calls):
+    """pairs : [(id, fichier)] renvoyés par SPARQL ; licenses : fichier -> licence Commons."""
+
+    def http(url, data=None, headers=None):
+        calls.append((url, data, headers))
+        if "sparql" in url:
+            return 200, {
+                "results": {
+                    "bindings": [
+                        {
+                            "id": {"value": i},
+                            "item": {"value": f"http://www.wikidata.org/entity/Q{i}"},
+                            "img": {
+                                "value": "http://commons.wikimedia.org/wiki/Special:FilePath/"
+                                + f.replace(" ", "%20")
+                            },
+                        }
+                        for i, f in pairs
+                    ]
+                }
+            }
+        return 200, {
+            "query": {
+                "pages": {
+                    str(n): {
+                        "title": "File:" + f,
+                        "imageinfo": [{"extmetadata": {"LicenseShortName": {"value": lic}}}],
+                    }
+                    for n, (f, lic) in enumerate(licenses.items())
+                }
+            }
+        }
+
+    return http
+
+
+def test_wikidata_images_license_filtering(tmp_path):
+    from lesternowak.referentials import fetch_met_images_wikidata
+
+    pd, nopd = _wd_setup(tmp_path)
+    a, b, c = pd
+    pairs = [
+        (a.external_id, "A one.jpg"),
+        (b.external_id, "B.jpg"),
+        (c.external_id, "C.jpg"),
+        (nopd.external_id, "N.jpg"),
+    ]
+    lic = {
+        "A one.jpg": "CC0",
+        "B.jpg": "Public domain",
+        "C.jpg": "CC BY-SA 4.0",
+        "N.jpg": "CC0",
+    }
+    calls = []
+    ids = [a.ref_id, b.ref_id, c.ref_id, nopd.ref_id]
+    stats = fetch_met_images_wikidata(
+        ids,
+        cache_dir=tmp_path,
+        http=_wd_http(pairs, lic, calls),
+        sleep=lambda _s: None,
+        log=lambda _m: None,
+    )
+    assert stats["found_on_wikidata"] == 4 and stats["requests"] == 2
+    assert stats["kept_cc0"] == 1 and stats["kept_public_domain"] == 1
+    assert stats["other_license"] == 1 and stats["not_public_domain_in_met"] == 1
+    assert "lesternowak-research/0.1" in calls[0][2]["User-Agent"]
+    refs = {r.ref_id: r for r in load_cache(tmp_path / "met.jsonl")}
+    assert refs[a.ref_id].image_license == "cc0"
+    assert refs[a.ref_id].image_url.endswith("Special:FilePath/A_one.jpg?width=800")
+    assert refs[b.ref_id].image_license == "public_domain"
+    assert refs[c.ref_id].image_url == "" and refs[c.ref_id].image_license == a.image_license
+    assert refs[nopd.ref_id].image_url == ""
+    log = [json.loads(x) for x in (tmp_path / "met-images-wikidata.jsonl").read_text().splitlines()]
+    assert {e["license"] for e in log} == set(lic.values()) and len(log) == 4
+
+
+def test_wikidata_images_stops_on_403(tmp_path):
+    from lesternowak.referentials import fetch_met_images_wikidata
+
+    pd, _ = _wd_setup(tmp_path)
+    calls = []
+
+    def http(url, data=None, headers=None):
+        calls.append(url)
+        return 403, None
+
+    stats = fetch_met_images_wikidata(
+        [pd[0].ref_id], cache_dir=tmp_path, http=http, sleep=lambda _s: None, log=lambda _m: None
+    )
+    assert stats["stopped"] == 403 and len(calls) == 1
+    refs = {r.ref_id: r for r in load_cache(tmp_path / "met.jsonl")}
+    assert refs[pd[0].ref_id].image_url == ""
+
+
+def test_wikidata_does_not_overwrite_api_cc0(tmp_path):
+    from lesternowak.referentials import fetch_met_images_wikidata
+
+    pd, _ = _wd_setup(tmp_path)
+    r = pd[0]
+    r.image_url, r.image_license = "https://images.metmuseum.org/x.jpg", "cc0"
+    (tmp_path / "met.jsonl").write_text(
+        "".join(
+            x.model_dump_json() + "\n"
+            for x in load_cache(tmp_path / "met.jsonl")
+            if x.ref_id != r.ref_id
+        )
+        + r.model_dump_json()
+        + "\n"
+    )
+    http = _wd_http([(r.external_id, "X.jpg")], {"X.jpg": "CC0"}, [])
+    fetch_met_images_wikidata(
+        [r.ref_id], cache_dir=tmp_path, http=http, sleep=lambda _s: None, log=lambda _m: None
+    )
+    refs = {x.ref_id: x for x in load_cache(tmp_path / "met.jsonl")}
+    assert refs[r.ref_id].image_url == "https://images.metmuseum.org/x.jpg"

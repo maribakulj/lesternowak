@@ -12,6 +12,7 @@ header{padding:.4rem 1rem;background:#eee;display:flex;gap:1rem;align-items:cent
 main{display:grid;grid-template-columns:1fr 2fr 1fr;gap:1rem;padding:1rem}
 section{border:1px solid #ccc;border-radius:8px;padding:.5rem 1rem}
 img{max-width:100%}
+img.pagescan{display:block;margin-top:.5rem;border:1px solid #bbb}
 .passage{white-space:pre-wrap;background:#fffbe0;border-left:4px solid #d4a800;padding:.5rem 1rem}
 mark{background:#fc6;padding:0 2px}
 button{margin:2px;padding:4px 8px;border:1px solid #888;border-radius:4px;background:#fff;
@@ -60,7 +61,9 @@ function render(it){
  const L=document.getElementById("left");L.replaceChildren();
  const a=it.artwork;
  L.append($("h3",{},a.title));
- if(a.image_display_allowed&&a.image_url)L.append($("img",{src:a.image_url,alt:a.title}));
+ if(a.image_display_allowed&&a.image_url)L.append($("img",{src:a.image_url,alt:a.title,
+  onerror:e=>e.target.replaceWith($("p",{className:"meta"},
+   "Image refusée par le site du musée : ouvrir la fiche du musée ci-dessous."))}));
  else L.append($("p",{className:"meta"},"Image non affichée (droits non établis)."));
  const meta=[["Catalogue",a.catalogue_number],["Inventaire",a.accession_number],
   ...Object.entries(a.other_ids)];
@@ -78,8 +81,9 @@ function render(it){
  p.append(t.slice(pos));C.append(p);
  C.append($("div",{},link(it.source.url,"Page source"),
   it.source.page_label?` (${it.source.page_label})`:""));
- if(it.source.page_image_url)
-  C.append($("div",{},link(it.source.page_image_url,"Image de la page")));
+ if(it.source.page_image_url){const u=it.source.page_image_url;
+  C.append($("div",{},link(u,"Image de la page (taille réelle)")));
+  C.append($("a",{href:u},$("img",{src:u,alt:"page source",className:"pagescan"})))}
  if(it.proposal){C.append($("h4",{},"Proposition"));
   C.append($("div",{},`${it.proposal.relation} · ${it.proposal.function||"fonction non proposée"}`+
    ` · ${it.proposal.evidence_mechanism}`));

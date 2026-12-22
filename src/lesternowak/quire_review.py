@@ -40,11 +40,19 @@ def quire_items(slice_dir: Path) -> list[ReviewItem]:
     figs = {f.id: f for f in read_jsonl(slice_dir / "figures.jsonl", QuireFigure)}
     assets = {a.id: a for a in read_jsonl(slice_dir / "assets.jsonl", SourceAsset)}
     corpus = read_jsonl(slice_dir / "runs.jsonl", Run)[0].params["catalogue"]
+    # repli : première figure affichable de l'œuvre, quand le passage n'en appelle aucune
+    first_fig: dict[str, QuireFigure] = {}
+    for f in figs.values():
+        if f.artwork_id and _display_allowed(f):
+            first_fig.setdefault(f.artwork_id, f)
     items = []
     for lk in read_jsonl(slice_dir / "links.jsonl", Link):
         sp, art = spans[lk.span_id], arts[lk.artwork_id]
         called = [figs[i] for i in lk.figure_ids]
-        shown = next((f for f in called if f.artwork_id == art.id and _display_allowed(f)), None)
+        shown = next(
+            (f for f in called if f.artwork_id == art.id and _display_allowed(f)),
+            first_fig.get(art.id),
+        )
         hl = [
             ReviewHighlight(start=c.char_start, end=c.char_end, label="figure_call")
             for c in sp.figure_calls

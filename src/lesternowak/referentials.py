@@ -14,6 +14,7 @@ import re
 import time
 import unicodedata
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
@@ -495,6 +496,168 @@ def fetch_met_images(
         if stats["stopped"] is not None:
             log(f"ARRÊT : statut {status} sur {rid} (aucun nouvel essai)")
             break
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text("".join(r.model_dump_json() + "\n" for r in refs), "utf-8")
+    tmp.replace(path)
+    return stats
+
+
+# --- Met : images via Wikidata (P3634 -> P18) et licence Wikimedia Commons ------------------
+
+WIKIDATA_SPARQL = "https://query.wikidata.org/sparql"
+COMMONS_API = "https://commons.wikimedia.org/w/api.php"
+COMMONS_UA = "lesternowak-research/0.1 (recherche non commerciale)"
+_COMMONS_LICENSES = {"cc0": "cc0", "public domain": "public_domain"}
+
+
+def _http_request(
+    url: str, data: bytes | None = None, headers: dict[str, str] | None = None
+) -> tuple[int, dict | None]:
+    h = {"User-Agent": COMMONS_UA, **(headers or {})}
+    req = urllib.request.Request(url, data=data, headers=h)
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            return resp.status, json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        return e.code, None
+
+
+def _commons_file_name(img_uri: str) -> str:
+    """URI `.../Special:FilePath/<nom>` (valeur P18 de Wikidata) -> nom de fichier décodé."""
+    return urllib.parse.unquote(img_uri.rsplit("/", 1)[-1]).replace("_", " ")
+
+
+def commons_image_url(file_name: str) -> str:
+    return (
+        "https://commons.wikimedia.org/wiki/Special:FilePath/"
+        + urllib.parse.quote(file_name.replace(" ", "_"), safe="")
+        + "?width=800"
+    )
+
+
+def fetch_met_images_wikidata(
+    ref_ids: list[str],
+    cache_dir: Path = Path("data/ref"),
+    http: Callable[..., tuple[int, dict | None]] = _http_request,
+    sleep: Callable[[float], None] = time.sleep,
+    log: Callable[[str], None] = print,
+) -> dict:
+    """Image des objets Met résolus via Wikidata (P3634 -> P18) puis licence Commons.
+
+    Une requête SPARQL POST, puis l'API de Commons par lots de 50 (`LicenseShortName`). Au plus
+    1 requête/s, aucun nouvel essai, arrêt à toute réponse hors 200 (statut consigné). Image
+    gardée seulement si le référentiel dit `is_public_domain` ET licence Commons CC0 (`cc0`) ou
+    « Public domain » (`public_domain`) ; sinon rien ne change. Une image `cc0` venue de l'API
+    Met n'est jamais écrasée. Journal par objet : `met-images-wikidata.jsonl`."""
+    path = cache_path("met", cache_dir)
+    refs = load_cache(path)
+    by_id = {r.ref_id: r for r in refs}
+    log_path = cache_dir / "met-images-wikidata.jsonl"
+    todo = [i for i in dict.fromkeys(ref_ids) if i in by_id]
+    stats: dict = {
+        "requested": len(todo),
+        "found_on_wikidata": 0,
+        "licenses": {},
+        "kept_cc0": 0,
+        "kept_public_domain": 0,
+        "not_public_domain_in_met": 0,
+        "other_license": 0,
+        "requests": 0,
+        "stopped": None,
+    }
+    entries: list[dict] = []
+    at = datetime.now(UTC).isoformat(timespec="seconds")
+    last = 0.0
+
+    def call(url: str, data: bytes | None = None, headers: dict[str, str] | None = None):
+        nonlocal last
+        wait = 1.0 - (time.monotonic() - last)
+        if last and wait > 0:
+            sleep(wait)
+        last = time.monotonic()
+        stats["requests"] += 1
+        status, body = http(url, data=data, headers={"User-Agent": COMMONS_UA, **(headers or {})})
+        if status != 200 or body is None:
+            stats["stopped"] = status
+            log(f"ARRÊT : statut {status} sur {url.split('?')[0]} (aucun nouvel essai)")
+            return None
+        return body
+
+    found: dict[str, tuple[str, str]] = {}  # ref_id -> (item, fichier)
+    if todo:
+        values = " ".join(f'"{by_id[i].external_id}"' for i in todo)
+        query = (
+            f"SELECT ?id ?item ?img WHERE {{ VALUES ?id {{ {values} }} "
+            "?item wdt:P3634 ?id ; wdt:P18 ?img . }"
+        )
+        body = call(
+            WIKIDATA_SPARQL,
+            data=urllib.parse.urlencode({"query": query, "format": "json"}).encode(),
+            headers={
+                "Accept": "application/sparql-results+json",
+                "Content-Type": "application/x-www-form-urlencoded",
+            },
+        )
+        if body is not None:
+            for b in body["results"]["bindings"]:
+                rid = f"met:{b['id']['value']}"
+                if rid in by_id and rid not in found:
+                    found[rid] = (b["item"]["value"], _commons_file_name(b["img"]["value"]))
+    stats["found_on_wikidata"] = len(found)
+
+    licenses: dict[str, str] = {}
+    names = list(dict.fromkeys(f for _, f in found.values()))
+    for k in range(0, len(names), 50):
+        if stats["stopped"] is not None:
+            break
+        chunk = names[k : k + 50]
+        url = (
+            f"{COMMONS_API}?action=query&prop=imageinfo&iiprop=extmetadata&format=json"
+            "&titles=" + urllib.parse.quote("|".join("File:" + n for n in chunk), safe="|:")
+        )
+        body = call(url)
+        if body is None:
+            break
+        pages = (body.get("query") or {}).get("pages") or {}
+        for pg in pages.values():
+            title = (pg.get("title") or "").removeprefix("File:")
+            meta = ((pg.get("imageinfo") or [{}])[0].get("extmetadata")) or {}
+            lic = (meta.get("LicenseShortName") or {}).get("value", "")
+            licenses[title] = lic
+
+    for rid, (item, fname) in found.items():
+        lic = licenses.get(fname)
+        r = by_id[rid]
+        if lic is not None:
+            stats["licenses"][lic] = stats["licenses"].get(lic, 0) + 1
+        kept = ""
+        if lic is not None:
+            mapped = _COMMONS_LICENSES.get(lic.strip().lower())
+            if not r.is_public_domain:
+                stats["not_public_domain_in_met"] += 1
+            elif mapped is None:
+                stats["other_license"] += 1
+            elif r.image_license == "cc0" and r.image_url:
+                kept = "déjà cc0 (API Met), inchangé"
+            else:
+                r.image_url = commons_image_url(fname)
+                r.image_license = mapped  # type: ignore[assignment]
+                stats["kept_cc0" if mapped == "cc0" else "kept_public_domain"] += 1
+                kept = mapped
+        entries.append(
+            {
+                "ref_id": rid,
+                "wikidata_item": item,
+                "file": fname,
+                "license": lic,
+                "kept": kept,
+                "at": at,
+            }
+        )
+    if entries:
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        with log_path.open("a", encoding="utf-8") as fh:
+            fh.writelines(json.dumps(e, ensure_ascii=False) + "\n" for e in entries)
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text("".join(r.model_dump_json() + "\n" for r in refs), "utf-8")
     tmp.replace(path)
