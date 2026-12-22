@@ -59,7 +59,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     rb.add_argument("source", choices=["met", "louvre", "aic"])
     rb.add_argument("--catalogue", default="Delteil", help="aic : catalogue cité")
-    rb.add_argument("--artist", default="Meryon", help="aic : artiste (artist_title)")
+    rb.add_argument("--artist", help="aic (obligatoire) : artiste (artist_title)")
     rb.add_argument(
         "--dump", type=Path, help="aic : dump officiel local (repli si l'API répond 403)"
     )
@@ -433,6 +433,9 @@ def cmd_ref_build(args: argparse.Namespace) -> int:
     elif args.source == "met":
         stats = referentials.build_met((args.department or ["European Paintings"])[0], args.out)
     elif args.source == "aic":
+        if not args.artist:
+            print("ref-build aic : --artist est obligatoire", file=sys.stderr)
+            return 2
         if args.fetch_dump and args.dump:
             print(json.dumps(referentials.fetch_aic_dump(args.dump), ensure_ascii=False))
         stats = referentials.build_aic(

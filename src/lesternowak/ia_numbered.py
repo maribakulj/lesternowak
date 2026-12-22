@@ -15,11 +15,12 @@ Règles (E1, structure de notice) :
 - les blocs de la notice deviennent des passages : états, commentaires (liés à l'estampe de la
   notice), en-tête et ventes (conservés, non liés) ; texte exact de l'OCR, aucune correction.
 
-Résolution E0 (estampes) : `referentials.resolve_print`, clé = (catalogue « Delteil », artiste
-« Meryon », numéro) ; l'état n'est pas dans la clé. Un seul objet AIC : `resolved`. Plusieurs objets
-(épreuves ou états d'une même estampe) : `ambiguous`, tous gardés dans `external_ids`, aucun choisi,
-aucune image affichée. Aucun objet : `unresolved`. Image seulement si la fiche AIC est
-`is_public_domain` avec `image_id` (conditions : docs/sources/rights/delteil-meryon-aic.md).
+Résolution E0 (estampes), seulement si la config nomme un référentiel :
+`referentials.resolve_print`, clé = (catalogue, artiste, numéro) ; l'état n'est pas dans la clé.
+Un seul objet AIC : `resolved`. Plusieurs objets (épreuves ou états d'une même estampe) :
+`ambiguous`, tous gardés dans `external_ids`, aucun choisi, aucune image affichée. Aucun objet :
+`unresolved`. Image seulement si la fiche AIC est `is_public_domain` avec `image_id`
+(conditions : docs/sources/rights/delteil-meryon-aic.md).
 """
 
 # ruff: noqa: RUF001

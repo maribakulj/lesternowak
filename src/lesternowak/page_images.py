@@ -30,6 +30,9 @@ HEADER_SLACK = 0.02  # un en-tête « au-dessus » peut mordre d'autant sur le h
 # recoller une image coupée par l'effacement de l'écriture qu'elle contient
 MERGE_MAX_GAP = 0.03  # part de la hauteur de page
 MERGE_WIDTH_RATIO = 0.85
+# deux boîtes gardées qui se recouvrent d'au moins cette part de la plus petite : une seule image
+NESTED_SHARE = 0.5
+SAME_ROW = 0.02  # deux en-têtes à la même hauteur : notices côte à côte
 
 
 @dataclass(frozen=True)
@@ -120,7 +123,39 @@ def detect_regions(image: Image.Image, lines: Iterable[tuple[str, Box]]) -> list
             continue  # poussière : pas même consignée
         cbox = (cx0, cy0, cx1, cy1)
         found.append((cbox, _region(cbox, grown, w, h)))
-    return sorted(_merge(found, erased, grown, w, h), key=lambda r: (r.bbox[1], r.bbox[0]))
+    regions = _union_overlapping(_merge(found, erased, grown, w, h))
+    return sorted(regions, key=lambda r: (r.bbox[1], r.bbox[0]))
+
+
+def _area(b: Box) -> float:
+    return (b[2] - b[0]) * (b[3] - b[1])
+
+
+def _union_overlapping(regions: list[Region]) -> list[Region]:
+    """Fond les boîtes gardées qui se recouvrent largement (détail isolé à l'intérieur d'une
+    estampe claire, cadre et contenu rendus deux fois). Les rejetées ne sont pas touchées."""
+    kept = [r for r in regions if not r.rejected]
+    i = 0
+    while i < len(kept):
+        for j in range(i + 1, len(kept)):
+            a, b = kept[i], kept[j]
+            inter = max(0.0, min(a.bbox[2], b.bbox[2]) - max(a.bbox[0], b.bbox[0])) * max(
+                0.0, min(a.bbox[3], b.bbox[3]) - max(a.bbox[1], b.bbox[1])
+            )
+            if inter > NESTED_SHARE * min(_area(a.bbox), _area(b.bbox)):
+                box = (
+                    min(a.bbox[0], b.bbox[0]),
+                    min(a.bbox[1], b.bbox[1]),
+                    max(a.bbox[2], b.bbox[2]),
+                    max(a.bbox[3], b.bbox[3]),
+                )
+                kept[i] = Region(box, max(a, b, key=lambda r: _area(r.bbox)).score)
+                del kept[j]
+                i = 0  # la boîte agrandie peut en recouvrir d'autres
+                break
+        else:
+            i += 1
+    return kept + [r for r in regions if r.rejected]
 
 
 def _region(cbox: tuple[int, int, int, int], grown: np.ndarray, w: int, h: int) -> Region:
@@ -183,6 +218,8 @@ class NoticeAnchor:
     header_view: int
     header_y: float
     last_view: int
+    header_x0: float = 0.0
+    header_x1: float = 1.0
 
 
 @dataclass(frozen=True)
@@ -200,6 +237,17 @@ def attribute(view: int, bbox: Box, anchors: Iterable[NoticeAnchor]) -> Attribut
     on_page = sorted((a for a in anchors if a.header_view == view), key=lambda a: a.header_y)
     above = [a for a in on_page if a.header_y <= bbox[1] + HEADER_SLACK]
     if above:
+        row = [a for a in above if above[-1].header_y - a.header_y < SAME_ROW]
+        if len(row) > 1:  # notices côte à côte : l'en-tête doit surplomber l'image, et lui seul
+            over = [a for a in row if min(a.header_x1, bbox[2]) > max(a.header_x0, bbox[0])]
+            if len(over) != 1:
+                return Attribution(
+                    None,
+                    tuple(a.key for a in row),
+                    "unresolved",
+                    "plusieurs en-têtes côte à côte au-dessus de l'image",
+                )
+            return Attribution(over[0].key, (over[0].key,), "header_above")
         return Attribution(above[-1].key, (above[-1].key,), "header_above")
     earlier = [a for a in anchors if a.header_view < view]
     prev = earlier[-1] if earlier and view <= earlier[-1].last_view else None

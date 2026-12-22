@@ -15,6 +15,12 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
   image (sans : 74-A), 138 paires `machine_proposed`, 13 `unresolved` (numéros 38 et 73 non lus, doublon 63, trou après 61,
   une image de titre de section). Contrôle à l'œil par un agent sur la planche, pas une validation. Les passages ne sont
   pas encore triés (lot I2). La planche double du n° 73 donne deux demi-images.
+- **Second volume Delteil (t. 9, Degas, 1919 ; volume de mise au point)** : `config/catalogues/delteil-1919-degas.yaml`,
+  `data/slices/delteil-degas/`. 64 notices, 84 images, 83 paires `machine_proposed`, 1 `unresolved` (n° 44) ; tri :
+  144 états, 45 provenance ou vente, 28 commentaires, 13 renvois, 16 non classés. Sans référentiel. Meryon inchangé.
+  Limites : texte commun aux n° 44 et 45 (côte à côte) lié au 45 seul ; le fac-similé en héliogravure du n° 17 est
+  apparié comme une image de l'œuvre ; contrôle à l'œil d'un agent sur la planche, pas une validation. Corot reste
+  réservé comme volume jamais vu.
 - **Images disponibles aujourd'hui** (œuvres distinctes) : Met 1926 33 (images CC0 du musée), Rococo 21 (mobilier),
   Mummy Portraits 3. **Delteil/Meryon : le livre reproduit les estampes à côté du texte** ; essai de découpe
   automatique (hors dépôt, non intégré) : image trouvée pour presque toutes les 100 notices, contrôle à l'œil sur

@@ -14,7 +14,13 @@ from lesternowak import export, image_pairs
 from lesternowak import ia_djvu as ia
 from lesternowak import ia_numbered as nb
 from lesternowak.models import Decision, ImagePair, LinkStatus
-from lesternowak.page_images import NoticeAnchor, attribute, detect_regions
+from lesternowak.page_images import (
+    NoticeAnchor,
+    Region,
+    _union_overlapping,
+    attribute,
+    detect_regions,
+)
 from test_ia_numbered import META, ROOT, cfg, djvu_xml
 
 W, H = 700, 1000
@@ -141,3 +147,27 @@ def test_build_pairs_end_to_end(tmp_path):
         p.id for p in pairs
     ]
     assert again["images"] == 3
+
+
+# --- second volume (Degas) : boîtes recouvrantes, notices côte à côte, sans référentiel -----------
+
+
+def test_nested_detail_and_double_box_are_one_image():
+    outer = Region((0.2, 0.1, 0.8, 0.6), 0.9)
+    detail = Region((0.2, 0.1, 0.3, 0.16), 0.5)
+    shifted = Region((0.2, 0.12, 0.8, 0.65), 0.8)
+    apart = Region((0.2, 0.7, 0.8, 0.9), 0.9)
+    noise = Region((0.3, 0.2, 0.31, 0.21), 0.5, "too_small")
+    got = _union_overlapping([outer, detail, shifted, apart, noise])
+    assert [r.bbox for r in got] == [(0.2, 0.1, 0.8, 0.65), apart.bbox, noise.bbox]
+
+
+def test_side_by_side_headers_are_told_apart_by_column():
+    row = [
+        NoticeAnchor("g", 1, 0.100, 1, 0.10, 0.45),
+        NoticeAnchor("d", 1, 0.101, 1, 0.55, 0.90),
+    ]
+    assert attribute(1, (0.1, 0.2, 0.4, 0.5), row).key == "g"
+    assert attribute(1, (0.6, 0.2, 0.9, 0.5), row).key == "d"
+    wide = attribute(1, (0.1, 0.2, 0.9, 0.5), row)  # couvre les deux colonnes
+    assert wide.key is None and wide.candidates == ("g", "d") and wide.rule == "unresolved"

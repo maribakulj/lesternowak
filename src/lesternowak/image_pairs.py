@@ -138,12 +138,15 @@ def build_pairs(
     for e in entries:
         key, _ = nb.local_artwork_id(cfg, e)
         by_key[key] = e
+        head = pages[e.page].blocks[e.block].lines[0].bbox
         anchors.append(
             NoticeAnchor(
                 key,
                 e.page + 1,
-                pages[e.page].blocks[e.block].lines[0].bbox[1],
+                head[1],
                 max([pi for pi, _, _ in e.body], default=e.page) + 1,
+                head[0],
+                head[2],
             )
         )
     spans_of: dict[str, list[str]] = {}
