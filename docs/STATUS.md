@@ -3,7 +3,13 @@
 Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE.md`, ce fichier,
 `docs/PLAN_CORPUS.md` et `docs/PLAN.md`.
 
-## Où on en est (2026-12-14)
+## Où on en est (2026-12-22)
+
+- **Peinture évaluée sur 120 liens par un modèle (pas un gold)** : `docs/reports/peinture-evaluation-modele.md`.
+  Passages justes : 20/30 (Villot 1875), 26/30 (Villot 1849), 28/30 (Berthomieu), 25/30 (Met 1926).
+  **Intitulé d'artiste non fiable** (1/30 en Villot 1849, 20/30 en Villot 1875). Rattachements Met :
+  134/135 justes. **Prochain lot proposé** : corriger la segmentation (titres courants, biographies, « bis »,
+  notices fusionnées), puis remesurer sur un nouveau tirage, avant toute vérification humaine de ces volumes.
 
 - **Conteneur renouvelé le 2026-12-14** : `data/` perdu ; seule la tranche Terracottas est
   régénérée. Reconstruit le jour même : Villot 1875, Villot 1849, Berthomieu, Rococo, Delteil, puis
@@ -17,8 +23,6 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
   l'aveugle, sur 7 volumes de développement : Terracottas, Berthomieu 1923, Villot 1849, Villot 1875,
   Met 1926, Rococo, Mummy Portraits. (La *Gazette* 1910 n'a aucun lien proposé : abstention.)
 - **Aucun lien `validated`** : tout attend le porteur. Précision et temps de vérification non mesurés.
-- **Prochain pas** : sessions de vérification du porteur (5 h/semaine), puis mesure de la précision par
-  corpus (`lesternowak eval` sur l'export du pilote), puis J2 (`docs/PLAN.md`).
 
 Lancer le pilote :
 
