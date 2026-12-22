@@ -5,6 +5,11 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
 
 ## Où on en est (2026-12-22)
 
+- **Export v0 (2026-12-22)** : `export-pairs` sur 5 tranches → **418 paires** (Doucet p1 91 dont 45 par liste fermée,
+  Doucet p2 42, Meryon 138, Degas 83, Corot 64) ; aucune `validated`. Texte Doucet p1 passé à `yes` après lecture des
+  dates d'auteurs sur IdRef (décision de l'agent principal, révocable). Exemples tirés au hasard (6 par volume) :
+  https://claude.ai/artifact/2vqcGMnuHQDh6aSRXPaysR . Suite : vérifier Doucet p2 et Degas par lecteurs Opus
+  (`verify-pack`), redresser les planches en travers, tri des passages par volume, catalogues anglais (Hurll, Hill).
 - **Liste fermée appliquée à l'export et Doucet 1912, 2e partie (2026-12-22, non relu)** :
   `export-pairs --closed-list` (statut `model_suggested_closed_list`, jamais `validated`). Partie 2
   (`collectionjacque02unse`, `config/catalogues/doucet-1912-p2.yaml`, `data/slices/doucet-p2/`) : 102
