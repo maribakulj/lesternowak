@@ -1,0 +1,60 @@
+# Collection Henri Rouart, deuxième vente (Paris, Manzi-Joyant, 16-18 décembre 1912) : dessins et pastels
+# (lots 1-297). Notices non signées. Exemplaire annoté à la main (prix, acheteurs).
+id: rouart-1912-dessins
+source: internet_archive
+identifier: cataloguedesdess00unse
+route: ia_djvu_lots
+type: sale_catalogue
+language: fre
+rights_sheet: docs/sources/inventory/dessin.yaml
+pages:
+  first: 17
+  last: 278
+entries:
+  catalogue: Rouart 1912 (dessins)
+segmentation:
+  running_header: 'COLLECTION|DESSINS'
+  artist_line: '^(?:[A-ZÉÈÀÇ][A-ZÉÈÀÇa-z''’-]*[A-ZÉÈÀÇ.-])(?: (?:[A-ZÉÈÀÇ][A-ZÉÈÀÇ''’.-]*|[Ee]cole|[Ff]ran[cç]aise)){0,4}(?: \W{1,3})?$'
+  artist_next: '^\W{0,3}(\d )?[(]|[)]\W{0,3}$|[Ss][Ii][EÈeè][Cc][Ll][Ee]'
+  artist_lookahead: 2
+  # ligne « lieu, naissance - lieu, mort » ou dates seules
+  header_extra: '^.{0,60}\b1[2-9]\d\d\b.{0,30}\b1[2-9]\d\d\b\W{0,3}$|si[eè]cle|^[A-ZÉ][\wÀ-ÿ''.-]+, ?1[2-9]\d\d|^Expos[ae] au Salon'
+  technical_start: '^(Sign[ée]|On lit|Stuc|Terre[- ]cuite|Pl[âa]tre|Marbre|Bronze|Plomb|Pierre|Bois|Toile|Panneau|Peinture|Cuivre|Biscuit|Gouache|Aquarelle|Dessin|Crayons?|Mine|Lavis|Encre|Pastel|Fusain|Plume|Sanguine|S[ée]pia|Au bas|Au dos|Au verso|Haut|Rond|Ovale)\b'
+  dimensions: '^.{0,30}\bHaut\s?[.,;:-]|^.{0,6}\b(Rond|Ovale)[.,]|\bDiam\.|^.{0,6}\bDiam[eè]tre\b'
+  # les mesures d'un cadre ou d'un socle ne sont pas une seconde œuvre
+  accessory_start: '^\W{0,3}(Cadre|Socle|Pi[ée]douche|Pi[ée]destal|Gaine|Base)\b'
+  frame_start: '^(Cadres?|Monture)\b'
+  description_min_chars: 45
+  plate_max_line_chars: 30
+  side_captions: true   # planches en travers
+  max_plate_distance: 4
+  gutter_width: 0.15
+  max_gap: 6
+  last_number: 297
+  noisy_numbers: true
+  min_chars: 6
+  min_letter_share: 0.55
+
+# Tri des passages (lot I2). Les notices décrivent les œuvres : le paragraphe qui suit le titre est
+# la description. La première règle applicable l'emporte ; sinon `unclassified`.
+passage_triage:
+  - {name: noise_too_short, category: noise, max_letters: 4}
+  - {name: noise_symbols, category: noise, max_letter_share: 0.45}
+  - name: frame
+    category: reference
+    section: frame
+  - name: description_section
+    category: describes
+    section: description
+  - name: technical_sheet
+    category: reference
+    section: technical
+  - name: provenance
+    category: provenance_sale
+    pattern: '^\W{0,3}(Collections? |Ventes? |Provient |Ancienne collection)|\(vente\b|\bn° \d+ de la vente\b|\ba passé en vente\b|\bappartient (à|au)\b'
+  - name: publication_exhibition
+    category: reference
+    pattern: '^\W{0,3}—|^\W{0,3}(Repr\b|Reproduit|Salons? d|Exposition|Gravé|Cf\b|Pendant du|Voir\b|Cité\b|N° \d+ d[ue] |Pour la notice)|^Vraisemblablement le n°'
+  - name: history_and_judgment
+    category: comments
+    pattern: '(?i)\b(esquisse|première (pensée|idée)|étude (pour|de)|variante|sujet|buste|statue|statuette|groupe|marbre|terre cuite|plâtre|toile|sculpteur|Salon|modelé?|composition|modèle|répétition|artiste|peintre|exécut|tableau|gouache|dessin|pastel|portrait)\b'

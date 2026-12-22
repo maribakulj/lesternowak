@@ -460,3 +460,65 @@ volumes:
         non recherchés.
       evidence_url: "https://archive.org/metadata/tuscansculptureo00hurl"
       checked_at: 2026-12-22
+
+  - id: aynard-1913
+    platform: internet_archive
+    title: "Collection de feu M. Édouard Aynard : tableaux anciens et modernes, dessins, objets d'art"
+    creator: "préface : Bertaux, Émile (1869-1917) ; notices non signées ; experts : Féral, Jules (1874-1944), MM. Mannheim, Leman, Henri"
+    date: "1913"
+    date_note: "page de titre lue dans l'OCR du volume"
+    type: sale_catalogue
+    language: fre
+    url: "https://archive.org/details/cataloguedestabl00gale_16"
+    djvu_url: "https://archive.org/download/cataloguedestabl00gale_16/cataloguedestabl00gale_16_djvu.xml"
+    evidence_url: "https://archive.org/metadata/cataloguedestabl00gale_16"
+    text_license_or_status: unknown
+    pd_status: unknown
+    pd_basis: >-
+      droits du texte non établis : notices non signées (experts : J. Féral pour les tableaux, MM. Mannheim et Henri Léman pour les objets) ; préface d'Émile Bertaux ; avant-propos biographique sans signature relevée. Dates lues le 2026-12-22 sur les notices d'autorité de la BnF
+      (catalogue.bnf.fr, API SRU) : Bertaux 1869-1917 (cb12589810n ; id.loc.gov n80040633), Féral 1874-1944 (cb13301470m), Leman 1888-195.? (cb15436697g) ; commissaires-priseurs : BnF Lair-Dubreuil, Fernand 1867-1931 (cb15436643j), Baudoin, Henri 1876-1963 (cb130108558). Mannheim sans dates ; Leman mort dans les années 1950, année non lue. IdRef injoignable (connexion coupée) ce jour.
+    image_source: "planches imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: unknown
+      agent_note: >-
+        Ramené de yes à unknown par l'agent principal (2026-12-22) : les artistes des lots n'ont pas été contrôlés un
+        par un (des artistes vivants après 1955 restent possibles). Un `allow` demande ce contrôle.
+      pd_basis: >-
+        planches publiées en 1913 reproduisant des tableaux et dessins d'artistes morts avant 1956 (écoles anciennes ; modernes : Delacroix, Corot, Ingres, Puvis de Chavannes, Carrière, Cazin, etc.) ; photographe et atelier de reproduction inconnus
+        (aucune mention relevée sur les pages regardées) ; reproduction fidèle d'une œuvre visuelle du domaine
+        public : aucun droit nouveau sauf création originale (directive (UE) 2019/790, art. 14 ; CPI, art.
+        L. 112-2-1) ; publication anonyme de plus de 110 ans. Limites : liste des artistes non vérifiée lot par lot ; numérisation du Metropolitan Museum.
+      evidence_url: "https://archive.org/metadata/cataloguedestabl00gale_16"
+      checked_at: 2026-12-22
+
+  - id: rouart-1912-tableaux
+    platform: internet_archive
+    title: "Collection Henri Rouart, 1re vente : tableaux anciens et modernes"
+    creator: "préface : Alexandre, Arsène (1859-1937) ; notices non signées ; experts : Durand-Ruel et fils, Brame, Hector (1866-1936)"
+    date: "1912"
+    date_note: "page de titre lue dans l'OCR du volume"
+    type: sale_catalogue
+    language: fre
+    url: "https://archive.org/details/cataloguedestabl00unse_0"
+    djvu_url: "https://archive.org/download/cataloguedestabl00unse_0/cataloguedestabl00unse_0_djvu.xml"
+    evidence_url: "https://archive.org/metadata/cataloguedestabl00unse_0"
+    text_license_or_status: unknown
+    pd_status: unknown
+    pd_basis: >-
+      droits du texte non établis : notices non signées (experts : MM. Durand-Ruel et fils, Hector Brame) ; préface signée Arsène Alexandre. Dates lues le 2026-12-22 sur les notices d'autorité de la BnF
+      (catalogue.bnf.fr, API SRU) : Alexandre 1859-1937 (cb12956187n), Brame 1866-1936 (cb154362694), Paul Durand-Ruel 1831-1922 (cb12531344m) ; commissaires-priseurs : BnF Lair-Dubreuil, Fernand 1867-1931 (cb15436643j), Baudoin, Henri 1876-1963 (cb130108558). Les « fils » Durand-Ruel (Joseph, George) : notices non trouvées, dates non lues ; un commissaire-priseur est mort en 1963. IdRef injoignable (connexion coupée) ce jour.
+    image_source: "planches imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: unknown
+      agent_note: >-
+        Ramené de yes à unknown par l'agent principal (2026-12-22) : les artistes des lots n'ont pas été contrôlés un
+        par un (des artistes vivants après 1955 restent possibles). Un `allow` demande ce contrôle.
+      pd_basis: >-
+        planches publiées en 1912 reproduisant des tableaux d'artistes morts avant 1956 (annoncés à la page de titre : de Boilly à Vélasquez et de Boudin à Toulouse-Lautrec, dont Forain 1931, Monet 1926) ; photographe et atelier de reproduction inconnus
+        (aucune mention relevée sur les pages regardées) ; reproduction fidèle d'une œuvre visuelle du domaine
+        public : aucun droit nouveau sauf création originale (directive (UE) 2019/790, art. 14 ; CPI, art.
+        L. 112-2-1) ; publication anonyme de plus de 110 ans. Limites : liste des artistes lue sur la page de titre seulement, non vérifiée lot par lot.
+      evidence_url: "https://archive.org/metadata/cataloguedestabl00unse_0"
+      checked_at: 2026-12-22
