@@ -17,9 +17,11 @@ from collections import Counter
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
+from statistics import median
 
 import yaml
 from PIL import Image
+from rapidfuzz import fuzz
 
 from lesternowak import export
 from lesternowak import ia_numbered as nb
@@ -47,8 +49,16 @@ from lesternowak.page_images import detect_regions
 ROUTE = "ia_djvu_chapters"
 # numéro de chapitre seul sur sa ligne (l'OCR lit « III » « Ill », « VI » « YI »)
 NUMERAL = re.compile(r"\W{0,2}[IVXYLl1]{1,7}\W{0,2}")
-# numéro suivi d'un séparateur, en tête d'un titre : « XII. », « IV — »
-NUMERAL_PREFIX = re.compile(r"^\s*[IVXL]+\s*[.\-—]\s*")
+# numéro suivi d'un séparateur, en tête d'un titre : « XII. », « IV — », lu aussi « TV. », « vn. »
+NUMERAL_PREFIX = re.compile(r"^\s*(?:[IVXLTYl1]{1,6}|[ivxlnm]{1,4})\s*[.\-—]\s*")
+# avant le titre, une ligne d'au plus tant de caractères utiles est un numéro mal lu (« n », « vm »,
+# « s* ») ou une poussière : elle n'empêche pas de lire le titre
+PRELUDE_MAX = 4
+# frontières d'un chapitre (abstention plutôt qu'un texte d'une autre œuvre)
+OTHER_TITLE_SCORE = 85  # ligne en capitales proche du titre d'une autre œuvre : coupe
+OTHER_TITLE_DOUBT = 92  # ligne isolée en bas de casse : chapitre douteux
+OWN_TITLE_SCORE = 75  # en deçà, un titre n'est pas celui du chapitre
+LONG_CHAPTER = 1.7  # fois la longueur médiane : un titre a pu être manqué
 MARGIN_JUNK = (0.05, 0.95)  # une ligne entièrement hors de ces bornes est du bruit de reliure
 
 
@@ -121,6 +131,8 @@ class Chapter:
     page: int  # indice 0 de la page d'ouverture
     title_lines: list[Line]
     body: list[tuple[int, str, Block]] = field(default_factory=list)  # page, section, bloc
+    cut_start: bool = False  # ouvert par une coupe : œuvre incertaine, jamais rattaché
+    doubt: str = ""  # frontières douteuses : liens et paires `unresolved`
 
     @property
     def title(self) -> str:
@@ -157,12 +169,81 @@ def chapter_heading(cfg: ChapterConfig, lines: list[Line]) -> list[Line]:
     title: list[Line] = []
     for ln in sorted(lines, key=lambda x: x.bbox[1]):
         text = ln.text.strip()
-        if NUMERAL.fullmatch(text) and not title:
+        in_zone = ln.bbox[1] < cfg.title_max_y
+        if not title and (
+            NUMERAL.fullmatch(text)
+            or (in_zone and sum(map(str.isalnum, text)) <= PRELUDE_MAX and not _is_title(text))
+        ):
             continue
-        if not (ln.bbox[1] < cfg.title_max_y and _is_title(text)):
+        if not (in_zone and _is_title(NUMERAL_PREFIX.sub("", text))):
             break
         title.append(ln)
     return title
+
+
+def _similar(key: str, others: set[str]) -> float:
+    return max((fuzz.ratio(key, o) for o in others), default=0.0)
+
+
+def _title_breach(
+    cfg: ChapterConfig, ln: Line, alone: bool, own: set[str], titles: set[str]
+) -> str | None:
+    """« cut » : la ligne ouvre visiblement autre chose ; « doubt » : elle y ressemble."""
+    key = normalize_title(ln.text)
+    if len(key) < 6 or _similar(key, own) >= OWN_TITLE_SCORE:
+        return None
+    others = {t for t in titles if _similar(t, own) < OWN_TITLE_SCORE}
+    score = _similar(key, others)
+    text = NUMERAL_PREFIX.sub("", ln.text.strip())
+    if _is_title(text) and nb.letter_share(text) > 0.7:
+        if score >= OTHER_TITLE_SCORE or alone or ln.bbox[1] < cfg.title_max_y:
+            return "cut"
+    elif alone and score >= OTHER_TITLE_DOUBT:  # une mention dans la prose ne compte pas
+        # en tête de page, c'est un titre que l'OCR a rendu en bas de casse
+        return "cut" if ln.bbox[1] < cfg.title_max_y else "doubt"
+    return None
+
+
+def _guard_boundaries(
+    cfg: ChapterConfig, chapters: list[Chapter], pages: list[AltoPage], plate_titles: set[str]
+) -> list[Chapter]:
+    """Coupe un chapitre à la première ligne qui ressemble à un autre titre (le reste n'est rattaché
+    à aucune planche) et marque douteux les chapitres anormalement longs."""
+    titles = plate_titles | {k for c in chapters for k in title_keys(c.title)}
+    out: list[Chapter] = []
+    for chapter in chapters:
+        out.append(chapter)
+        current, own = chapter, title_keys(chapter.title)
+        body, chapter.body = chapter.body, []
+        for pi, section, blk in body:
+            start = 0
+            for i, ln in enumerate(blk.lines if section == "body" else []):
+                breach = _title_breach(cfg, ln, len(blk.lines) == 1, own, titles)
+                if breach == "doubt":
+                    current.doubt = current.doubt or (
+                        f"vue {pi + 1} : « {ln.text} » ressemble au titre d'une autre œuvre"
+                    )
+                if breach != "cut":
+                    continue
+                if blk.lines[start:i]:
+                    current.body.append((pi, section, _part(blk, blk.lines[start:i])))
+                current = Chapter(0, pi, [ln], cut_start=True)
+                out.append(current)
+                own, start = title_keys(ln.text), i + 1
+            if blk.lines[start:]:
+                part = _part(blk, blk.lines[start:]) if start else blk
+                current.body.append((pi, section, part))
+    for n, c in enumerate(out, 1):
+        c.ordinal = n
+    sizes = [sum(len(ln.text) for _, _, b in c.body for ln in b.lines) for c in out]
+    if len(out) >= 4:
+        limit = LONG_CHAPTER * median(sizes)
+        for c, size in zip(out, sizes, strict=True):
+            if size > limit:
+                c.doubt = c.doubt or (
+                    "chapitre anormalement long : un titre de chapitre a pu ne pas être lu"
+                )
+    return out
 
 
 def segment_chapters(
@@ -181,13 +262,17 @@ def segment_chapters(
             for blk in sorted(pages[pi].blocks, key=lambda b: b.lines[0].bbox[1])
             if (lines := [ln for ln in blk.lines if not _noise(cfg, ln)])
         ]
-        heading = chapter_heading(cfg, [ln for _, lines in kept for ln in lines])
+        found = [ln for _, lines in kept for ln in lines]
+        heading = chapter_heading(cfg, found)
         if heading:
             chapters.append(Chapter(len(chapters) + 1, pi, heading))
         if not chapters:
             orphans.append(pi + 1)
             continue
+        # le titre et ce qui le précède (numéro mal lu) n'appartiennent pas au texte
         taken = {ln.start for ln in heading}
+        if heading:
+            taken |= {ln.start for ln in found if ln.bbox[1] < heading[0].bbox[1]}
         for blk, lines in kept:
             rest = [
                 ln
@@ -205,7 +290,14 @@ def segment_chapters(
             for section, part in (("body", rest[:cut]), ("footnote", rest[cut:])):
                 if part:
                     chapters[-1].body.append((pi, section, _part(blk, part)))
-    return chapters, plates, orphans
+    plate_titles = {
+        k
+        for v in {*cfg.extra_plate_pages, *plates}
+        if v <= len(pages)
+        for ln in caption_lines(_lines(pages[v - 1]))
+        for k in title_keys(ln.text)
+    }
+    return _guard_boundaries(cfg, chapters, pages, plate_titles), plates, orphans
 
 
 def chapter_id(cfg: ChapterConfig, chapter: Chapter) -> tuple[str, str]:
@@ -281,7 +373,8 @@ def build_chapter_volume(
                     }
                     for ln in chapter.title_lines
                 ],
-                flags=["number_is_chapter_order"],
+                flags=["number_is_chapter_order"]
+                + (["boundary_uncertain"] if chapter.cut_start or chapter.doubt else []),
                 resolution=Resolution(
                     status="unresolved", reason="[sans référentiel] aucun référentiel chargé"
                 ),
@@ -315,7 +408,7 @@ def build_chapter_volume(
                     )
                 ],
             )
-            if flag:
+            if flag or chapter.cut_start:
                 continue
             links.append(
                 Link(
@@ -328,10 +421,11 @@ def build_chapter_volume(
                             mechanism="chapter_structure",
                             quoted_heading=chapter.title,
                             explanation=f"E1 : paragraphe ({section}) du chapitre de l'œuvre, "
-                            "rattaché par la structure ; non validé.",
+                            "rattaché par la structure ; non validé."
+                            + (f" Non résolu, {chapter.doubt}." if chapter.doubt else ""),
                         )
                     ],
-                    status=LinkStatus.machine_proposed,
+                    status=LinkStatus.unresolved if chapter.doubt else LinkStatus.machine_proposed,
                     rights=rights,
                     run_id=run.id,
                 )
@@ -350,6 +444,11 @@ def build_chapter_volume(
         "plate_pages": plates,
         "text_pages_before_first_chapter": orphans,
         "spans": len(spans),
+        "boundaries_uncertain": [
+            {"n": c.ordinal, "why": c.doubt or "ouvert par une coupe", "title": c.title}
+            for c in chapters
+            if c.cut_start or c.doubt
+        ],
         "spans_by_section": dict(Counter(s.section_label.split(" · ")[1] for s in spans.values())),
         "spans_flagged_not_linked": sum(bool(s.quality_flag) for s in spans.values()),
         "links": len(links),
@@ -434,9 +533,12 @@ def build_chapter_pairs(
     chapters, plate_views, _ = segment_chapters(pages, cfg)
     by_title: dict[str, list[str]] = {}
     starts: list[tuple[int, str]] = []
+    doubts: dict[str, str] = {}
     for c in chapters:
         a_id, _ = chapter_id(cfg, c)
-        for k in title_keys(c.title):
+        if c.doubt:
+            doubts[a_id] = c.doubt
+        for k in set() if c.cut_start else title_keys(c.title):
             by_title.setdefault(k, []).append(a_id)
         starts.append((c.page + 1, a_id))
     if set(spans_of) - {a for _, a in starts}:
@@ -487,6 +589,8 @@ def build_chapter_pairs(
     for view, page, url, regions, caption, key, why in found:
         if key and times[key] > 1:
             key, why = None, "même titre sur plusieurs planches"
+        if key in doubts:
+            key, why = None, f"frontières du chapitre incertaines, {doubts[key]}"
         if key and not spans_of.get(key):
             key, why = None, "chapitre sans passage lié"
         text = " / ".join(ln.text for ln in caption)

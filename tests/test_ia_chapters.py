@@ -99,3 +99,42 @@ def test_quarter_turn_follows_reading_direction():
 
     assert ch.quarter_turn(caption(700, 600), 1000, 1000) == Image.Transpose.ROTATE_270
     assert ch.quarter_turn(caption(400, 500), 1000, 1000) == Image.Transpose.ROTATE_90
+
+
+def _segment(*pages: str):
+    parsed = _pages(*pages)
+    cfg = ch.ChapterConfig(**{**vars(CFG), "first_page": 1, "last_page": len(parsed)})
+    return ch.segment_chapters(parsed, cfg)
+
+
+def _chapter(numeral: str, title: str, y: int = 220) -> str:
+    return _page([(numeral, 450, 170)], [(title, 200, y)], _prose(260))
+
+
+def test_misread_roman_numerals_do_not_hide_the_title():
+    for numeral in ("n", "vm", "TV.", "s*"):
+        chapters, _, _ = _segment(OPENING, _chapter(numeral, "THE RAT KILLER"))
+        assert [c.title for c in chapters][1:] == ["THE RAT KILLER"], numeral
+        assert all(ln.text != numeral for _, _, b in chapters[1].body for ln in b.lines)
+    assert ch.normalize_title("TV. THE SOWER") == "SOWER"
+    assert ch.normalize_title("ST. CECILIA") == "ST CECILIA"
+    assert _segment(_chapter("vn", "WAR"))[0][0].title == "WAR"
+
+
+def test_text_of_another_work_is_cut_off():
+    plate = _page([("THE RAT KILLER", 300, 830)])
+    missed = _page(_prose(100), [("THE RAT KILLER", 200, 500)], _prose(540))
+    chapters, _, _ = _segment(OPENING, missed, plate)
+    assert [(c.title, c.cut_start) for c in chapters][1:] == [("THE RAT KILLER", True)]
+    assert [pi for pi, _, _ in chapters[0].body] == [0, 1]
+    assert chapters[0].body[1][2].lines[-1].bbox[1] < 0.5
+
+
+def test_title_read_in_lowercase_and_prose_mentions():
+    plate = _page([("ANGELS' HEADS", 300, 830)])
+    heading = _page([("angels' heads", 300, 240)], _prose(280))
+    assert [c.cut_start for c in _segment(OPENING, heading, plate)[0]] == [False, True]
+    doubtful = _page(_prose(100), [("angels' heads", 300, 500)])
+    assert _segment(OPENING, doubtful, plate)[0][0].doubt
+    mention = _page([*_prose(100), ("angels' heads", 100, 200)])
+    assert not _segment(OPENING, mention, plate)[0][0].doubt

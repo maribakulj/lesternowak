@@ -2,7 +2,7 @@
 # California). Exemplaire préféré à celui de la NYPL, dont l'OCR perd le premier titre.
 # Même disposition que hurll-rembrandt-1899. L'introduction n'est pas reliée.
 # ATTENTION, essai du 2026-12-22 : 6 chapitres sur 16 non détectés (numéro romain mal lu) ; les paires
-# des vues 29 et 59 contiennent des passages d'autres œuvres (33/47, 30/42). Ne pas exporter.
+# des vues 29 et 59 contiennent des passages d'autres œuvres (33/47, 30/42). Corrigé le même jour (coupe au titre d'une autre œuvre, numéros romains tolérés) ; exporter après relecture par lecteurs.
 id: hurll-reynolds-1900
 source: internet_archive
 identifier: sirjoshuareynold00hurlrich

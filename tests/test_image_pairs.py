@@ -201,3 +201,14 @@ def test_continuation_from_last_notice_unresolved_when_volume_announces_more(tmp
     image_pairs.build_pairs(c, client, out, root=ROOT)
     pairs = export.read_jsonl(out / "pairs.jsonl", ImagePair)
     assert {p.status for p in pairs} == {LinkStatus.machine_proposed}
+
+
+def test_blank_crops_and_library_stamps_are_rejected():
+    page = Image.new("L", (700, 1000), 230)
+    draw = ImageDraw.Draw(page)
+    draw.rectangle([100, 100, 600, 450], fill=203)  # fond de page un peu plus sombre
+    draw.rectangle([200, 600, 420, 740], outline=80, width=5)
+    draw.rectangle([230, 640, 390, 700], fill=120)
+    text = ("PUBLIC LIBRARY", (0.32, 0.62, 0.55, 0.64))
+    assert [r.rejected for r in detect_regions(page, [text])] == ["blank", "library_stamp"]
+    assert [r.rejected for r in detect_regions(page, [])] == ["blank", None]

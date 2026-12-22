@@ -8,6 +8,7 @@ origine en haut à gauche, comme celles de l'OCR.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 
@@ -33,13 +34,21 @@ MERGE_WIDTH_RATIO = 0.85
 # deux boîtes gardées qui se recouvrent d'au moins cette part de la plus petite : une seule image
 NESTED_SHARE = 0.5
 SAME_ROW = 0.02  # deux en-têtes à la même hauteur : notices côte à côte
+# découpe vide : presque aucune variation de gris (les deux seuils ensemble, pour garder les
+# reproductions très sombres ou les dessins très pâles)
+BLANK_STD = 13
+BLANK_RANGE = 70  # écart entre les centiles 1 et 99
+# tampon de bibliothèque : petite région dont l'écriture nomme une bibliothèque
+STAMP_MAX_AREA = 0.08
+STAMP_WORDS = re.compile(r"(?i)\b(library|biblioth[eè]que|bibliothek|foundations)\b")
 
 
 @dataclass(frozen=True)
 class Region:
     bbox: Box
     score: float  # part de cellules encrées dans la boîte (0-1) ; pas une probabilité
-    rejected: str | None = None  # too_small | thin | text_like | sparse
+    # too_small | thin | text_like | sparse | blank | library_stamp
+    rejected: str | None = None
 
 
 def is_text_line(text: str, bbox: Box) -> bool:
@@ -92,6 +101,7 @@ def detect_regions(image: Image.Image, lines: Iterable[tuple[str, Box]]) -> list
     # niveau du papier colonne par colonne : l'ombre de reliure assombrit des colonnes entières
     local = np.minimum(np.percentile(a, 90, axis=0), paper)
     ink = a < local - INK_DELTA
+    lines = list(lines)
     erased = [box for text, box in lines if is_text_line(text, box)]
     for x0, y0, x1, y1 in erased:
         ink[
@@ -123,8 +133,28 @@ def detect_regions(image: Image.Image, lines: Iterable[tuple[str, Box]]) -> list
             continue  # poussière : pas même consignée
         cbox = (cx0, cy0, cx1, cy1)
         found.append((cbox, _region(cbox, grown, w, h)))
-    regions = _union_overlapping(_merge(found, erased, grown, w, h))
+    stamps = [box for text, box in lines if STAMP_WORDS.search(text)]
+    regions = [
+        _discard(r, a, stamps) for r in _union_overlapping(_merge(found, erased, grown, w, h))
+    ]
     return sorted(regions, key=lambda r: (r.bbox[1], r.bbox[0]))
+
+
+def _discard(region: Region, gray: np.ndarray, stamps: list[Box]) -> Region:
+    """Écarte d'une région gardée les découpes vides et les tampons de bibliothèque."""
+    if region.rejected:
+        return region
+    x0, y0, x1, y1 = region.bbox
+    h, w = gray.shape
+    part = gray[int(y0 * h) : int(y1 * h), int(x0 * w) : int(x1 * w)]
+    low, high = np.percentile(part, (1, 99))
+    if part.std() < BLANK_STD and high - low < BLANK_RANGE:
+        return Region(region.bbox, region.score, "blank")
+    if _area(region.bbox) < STAMP_MAX_AREA and any(
+        x0 <= (s[0] + s[2]) / 2 <= x1 and y0 <= (s[1] + s[3]) / 2 <= y1 for s in stamps
+    ):
+        return Region(region.bbox, region.score, "library_stamp")
+    return region
 
 
 def _area(b: Box) -> float:
