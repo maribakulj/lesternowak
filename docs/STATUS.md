@@ -5,12 +5,13 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
 
 ## Où on en est (2026-12-22)
 
-- **Peinture évaluée sur 120 liens par un modèle (pas un gold)** : `docs/reports/peinture-evaluation-modele.md`.
-  Passages justes : 20/30 (Villot 1875), 26/30 (Villot 1849), 28/30 (Berthomieu), 25/30 (Met 1926).
-  **Intitulé d'artiste non fiable** (1/30 en Villot 1849, 20/30 en Villot 1875). Rattachements Met :
-  134/135 justes. **Prochain lot proposé** : corriger la segmentation (titres courants, biographies, « bis »,
-  notices fusionnées), puis remesurer sur un nouveau tirage, avant toute vérification humaine de ces volumes.
-
+- **Segmentation peinture corrigée et remesurée** (jugements de modèle, pas un gold ; mêmes volumes que les
+  réglages) : `docs/reports/peinture-evaluation-modele.md`. Nouveau tirage de 30 liens par volume, passages
+  justes : Villot 1875 30, Berthomieu 30, Met 1926 30, **Villot 1849 25** (OCR trop dégradé : artiste laissé
+  vide, volume à écarter). Met : 166 fiches rattachées. Drapeau `no_analysis` pour les titres et crédits seuls.
+- **File de vérification** : régénérée sans Villot 1849
+  (`data/review/queue-all.jsonl`, 4 933 éléments dont 740 à l'aveugle).
+- **Prochain pas** : mesurer sur un volume jamais utilisé pour les réglages ; confirmation humaine d'un échantillon.
 - **Conteneur renouvelé le 2026-12-14** : `data/` perdu ; seule la tranche Terracottas est
   régénérée. Reconstruit le jour même : Villot 1875, Villot 1849, Berthomieu, Rococo, Delteil, puis
   (voie CSV officielle, sans API) référentiel Met, **Met 1926** (1 511 notices, 1 753 liens, 135
@@ -19,9 +20,7 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
   tard par `ref-images` (voir `docs/sources/referentiels.md`).
 
 - **Lots C0–C7 du plan corpus faits**, en exécution autonome. Chiffres : `reports/corpus/2026-11-17.md`.
-- **File de vérification unique** : `data/review/queue-all.jsonl`, 5 351 éléments dont 803 présentés à
-  l'aveugle, sur 7 volumes de développement : Terracottas, Berthomieu 1923, Villot 1849, Villot 1875,
-  Met 1926, Rococo, Mummy Portraits. (La *Gazette* 1910 n'a aucun lien proposé : abstention.)
+- Avant ces corrections, la file contenait 5 351 puis 6 122 éléments ; elle est périmée.
 - **Aucun lien `validated`** : tout attend le porteur. Précision et temps de vérification non mesurés.
 
 Lancer le pilote :

@@ -46,3 +46,49 @@ Titre, artiste, dimensions et crédit comparés : **134/135 désignent un objet 
 Ces volumes ne sont pas prêts pour un dataset ni pour une vérification humaine en l'état : corriger d'abord
 les causes 1 à 5 et marquer 6. Mesurer ensuite sur un **nouveau** tirage, pas sur ces 120 liens.
 Les jugements sont à confirmer par le porteur sur un échantillon.
+
+---
+
+# Après correction — nouveau tirage (2026-12-22)
+
+**Toujours des jugements de modèle, pas un gold** : même lecteur que ci-dessus, qui connaissait les
+corrections ; texte OCR seulement, sans les scans. 30 liens `machine_proposed` par volume (graine 20261223),
+sans recouvrement avec les 120 premiers, tirés après gel du code (`0e42cb3`). Étiquettes :
+`reports/peinture/model-labels-sample-2.jsonl`. **Mêmes volumes que ceux qui ont servi à régler les règles** :
+ces chiffres disent que les défauts connus sont corrigés, pas que les règles se généralisent.
+
+| Volume | Passage juste : avant → après | Artiste après : juste / abstention ou signalé / faux | Analytique après |
+|---|---|---|---|
+| Villot 1875 | 20/30 → 30/30 [0,89–1,00] | 29 / 1 / 0 (avant : 20 justes) | 29/30 |
+| Villot 1849 | 26/30 → 25/30 [0,66–0,93] | 0 / 30 / 0 (avant : 1 juste) | 9/30 |
+| Berthomieu 1923 | 28/30 → 30/30 [0,89–1,00] | 29 / 1 / 0 (avant : 25 justes) | 12/30 |
+| Met 1926 | 25/30 → 30/30 [0,89–1,00] | 29 / 1 / 0 (avant : 22 justes) | 30/30 |
+
+0 erreur sur 30 n'exclut pas un taux d'erreur réel allant jusqu'à environ 11 %.
+
+- **Villot 1849 n'est pas amélioré** : l'OCR détruit les intitulés, donc 5 passages sur 30 sont encore
+  des intitulés ou biographies d'un autre artiste. L'artiste y est désormais laissé vide.
+- **Drapeau `no_analysis`** (passages justes des quatre volumes, 115) : 28 marqués avec raison, 1 à tort,
+  7 oubliés. Il a été réglé sur les 120 premiers liens, pas sur ceux-ci.
+- **Fiches Met** : 135 → 166 rattachements, tous relus (titre, artiste, dimensions, crédit) : aucune
+  contradiction trouvée. Six ont un titre nettement différent (p. ex. « Constantinople » / « A Mosque »),
+  plausible mais non vérifié sur image. « The Whale Ship » est corrigé.
+
+## Passages utilisables par volume (compte automatique)
+
+Lien proposé, artiste établi sans réserve, passage non marqué `no_analysis` :
+
+| Volume | Passages | Œuvres | Liens `unresolved` |
+|---|---|---|---|
+| Villot 1875 (120 premières pages) | 225 | 174 | 8 |
+| Berthomieu 1923 | 327 | 153 | 221 |
+| Met 1926 | 1 581 | 1 481 | 58 |
+| Villot 1849 | 0 | 0 | 495 |
+
+## Restes connus
+
+Berthomieu : numéros mal lus (« 1"92 »), dont les notices manquent ; noms gardés abîmés tels que lus
+(« r.tONSERET »). Met : 41 notices sans titre lu, 5 fusions signalées, toutes `unresolved`. Villot 1875 :
+17 notices sans artiste (l'intitulé d'Albani précède la première page traitée) et n° 31 absent.
+L'écran de vérification n'affiche pas encore les drapeaux (`no_analysis`, `attribution_qualified`).
+La prochaine mesure utile est sur un volume jamais utilisé pour les réglages.
