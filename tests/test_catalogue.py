@@ -458,3 +458,54 @@ def test_bis_notices_and_report_counts(env, monkeypatch):
     assert rep["no_analysis_spans"] == len(flagged) > 0
     linked = {lk.span_id for lk in export.read_jsonl(out / "links.jsonl", Link)}
     assert any(s.id in linked for s in flagged)
+
+
+def indented_page(lines):
+    """ALTO d'une page à partir de (x, texte) : le bord gauche est à x = 100."""
+    xml = alto_xml([[t for _, t in lines]]).decode()
+    out = xml.split("<TextLine ")
+    for i, (x, _) in enumerate(lines, 1):
+        out[i] = out[i].replace('HPOS="100"', f'HPOS="{x}"', 1)
+    return parse_alto("<TextLine ".join(out).encode())
+
+
+def test_margin_headings_readable_and_unreadable():
+    seg = repo_seg("berthomieu")
+    page = indented_page(
+        [
+            (100, "DURAND (Paul). Paris, 1800."),
+            (100, "1 — Un."),
+            (100, "GUILLAUME-ROGER. Paris, 4 février 1866. Élève de Gros."),
+            (100, "2 — Deux."),
+            (500, "PAUL TOURNAL. Né en 1805."),  # centré : inscription, reste dans la notice
+            (100, "CLÉMENT DE RIS. Les Musées de province."),  # référence, pas un intitulé
+            (100, "tAla (Clément), peintre amateur, en 1844."),
+            (100, "3 — Trois."),
+        ]
+    )
+    n1, n2, n3 = cat.segment([page], seg)
+    assert texts([page], n1) == ["1 — Un."] and n2.artist_heading.startswith("GUILLAUME-ROGER.")
+    assert len(texts([page], n2)) == 3
+    assert n3.artist_heading is None and n3.flags == ["artist_not_established"]
+
+
+def test_signature_is_only_a_flag():
+    seg = repo_seg("berthomieu")
+    head = "DURAND (Paul). Paris, 1800."
+    assert cat.signature_conflicts("Signé à droite : Ernest\nMichel, 1875.", seg, head)
+    assert not cat.signature_conflicts("Signé à droite : Du--\nrand, 1875.", seg, head)
+    assert not cat.signature_conflicts("Signé à droite : M'. 68. Don de M. Barthe.", seg, head)
+    assert not cat.signature_conflicts("Signé : Michel.", seg, "DURAND (d'après).")
+
+
+def test_mixed_case_heading_and_head_matching_no_artist():
+    seg = repo_seg("villot-1875")
+    assert seg.artist_heading.match("Foscm (FERDINANDO).")
+    assert seg.artist_heading.match("Foscm (FERDINANDO), né à Bologne.")
+    assert not seg.artist_heading.match("Portrait (PAR) lui-même.")
+    pages = pages_of(
+        [["DURAND (Paul), né à Lyon.", "1. Un."]],
+        [["ZANETTI. 3", "suite.", "BERNARD (Jean), né à Parme,", "2. Deux."]],
+    )
+    n1, n2 = cat.segment(pages, seg)
+    assert n1.flags == n2.flags == ["artist_heading_conflict"]

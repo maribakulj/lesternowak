@@ -290,3 +290,18 @@ def test_f1_zero_when_support_without_prediction(sl):
     m = ev.evaluate(gold, [], {s.id: s for s in sl.spans}, "T")
     assert m["function"]["per_class"]["other"]["f1"] == 0.0
     assert m["function"]["per_class"]["comparison"]["f1"] is None
+
+
+def test_bis_numbers_have_distinct_columns_and_round_trip(sl, tmp_path):
+    arts = [
+        a.model_copy(update={"catalogue_number": n})
+        for a, n in zip(sl.artworks, ["60 bis", "60"], strict=True)
+    ]
+    sl = sl.model_copy(update={"artworks": arts})
+    header, rows = an.build_sheet_rows(sl)
+    assert header[7:9] == ["relation_cat60", "relation_cat60bis"]
+    sheet = tmp_path / "s.csv"
+    an.write_sheet(sheet, header, rows)
+    _fill(sheet, {"s1": {"relation_cat60bis": "about", "function": "other"}})
+    recs, _ = an.import_sheet(sheet, sl, "moi", NOW)
+    assert [(r.span_id, r.artwork_id) for r in recs] == [("s1", "a1")]

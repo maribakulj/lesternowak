@@ -56,15 +56,21 @@ def load_slice(path: Path) -> SliceData:
     )
 
 
-def cat_number(art: ArtworkRef) -> int:
-    m = re.search(r"(\d+)", art.catalogue_number)
+def _number_parts(art: ArtworkRef) -> tuple[int, str]:
+    m = re.search(r"(\d+)(?:\s*(bis|ter)\b)?", art.catalogue_number)
     if not m:
         raise ValueError(f"numéro de catalogue illisible : {art.catalogue_number!r}")
-    return int(m.group(1))
+    return int(m.group(1)), m.group(2) or ""
+
+
+def cat_number(art: ArtworkRef) -> str:
+    """Clé de colonne : « 60 », « 60bis » (distincte de « 60 »)."""
+    n, suffix = _number_parts(art)
+    return f"{n}{suffix}"
 
 
 def _ordered_artworks(sl: SliceData) -> list[ArtworkRef]:
-    return sorted(sl.artworks, key=cat_number)
+    return sorted(sl.artworks, key=_number_parts)
 
 
 def build_sheet_rows(

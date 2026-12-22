@@ -15,7 +15,7 @@ segmentation:
   max_gap: 5
   first_max: 5
   # intitulé : nom en capitales suivi d'une parenthèse ou d'une virgule, ou renvoi « — Voir »
-  artist_heading: '^(?P<name>(?:[A-ZÉÈÀÂÊÎÔÛÇ][A-ZÉÈÀÂÊÎÔÛÇ’''\-]{2,}|[A-ZÉÈÀÂÊÎÔÛÇ]{2}(?= [A-ZÉÈÀÂÊÎÔÛÇ]{2}))[a-z]{0,2}(?:\s+(?:(?:ou|de|di|da|del)\s*)?[A-ZÉÈÀÂÊÎÔÛÇ][A-ZÉÈÀÂÊÎÔÛÇ’''\-]*)*(?=\s*(?:[(\[{]\s*(?:[A-ZÉÈÀÂÊÎÔÛÇ]|d[’‘'']après|attribué)|,)|[^,]{0,45}?[—–-]\s*Voir\b|(?<=[A-ZÉÈÀÂÊÎÔÛÇ]{3})\.\s+[A-ZÉÈÀÂÊÎÔÛÇ][a-z])(?:\s*[(\[{][^)\]}]*[)\]}]?)?)'
+  artist_heading: '^(?P<name>(?:(?:[A-ZÉÈÀÂÊÎÔÛÇ][A-ZÉÈÀÂÊÎÔÛÇ’''\-]{2,}|[A-ZÉÈÀÂÊÎÔÛÇ]{2}(?= [A-ZÉÈÀÂÊÎÔÛÇ]{2}))[a-z]{0,2}(?:\s+(?:(?:ou|de|di|da|del)\s*)?[A-ZÉÈÀÂÊÎÔÛÇ][A-ZÉÈÀÂÊÎÔÛÇ’''\-]*)*(?=\s*(?:[(\[{]\s*(?:[A-ZÉÈÀÂÊÎÔÛÇ]|d[’‘'']après|attribué)|,)|[^,]{0,45}?[—–-]\s*Voir\b|(?<=[A-ZÉÈÀÂÊÎÔÛÇ]{3})\.\s+[A-ZÉÈÀÂÊÎÔÛÇ][a-z])(?:\s*[(\[{][^)\]}]*[)\]}]?)?|[A-ZÉÈÀÂÊÎÔÛÇ][A-Za-zÀ-ÿ]{2,}\s*\([A-ZÉÈÀÂÊÎÔÛÇ ’''\-]{3,}\)(?=\s*,\s*(?:né|dit|peintre)\b|\s*\.?\s*$)))'
   heading_reference: '[—–-]\s*Voir\b'
   heading_continuation: true
   # titre courant : première(s) ligne(s) de la page, en haut ; jamais un intitulé ni un passage

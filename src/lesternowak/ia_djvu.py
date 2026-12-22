@@ -320,7 +320,8 @@ class IaSegmentation:
     caption_byline: re.Pattern | None = None  # « BY QUENTIN MASSYS » : légende de planche
     title_reject_follow: re.Pattern | None = None  # ce qui suit un faux titre (signature)
     metadata_line: re.Pattern | None = None  # paragraphe de dimensions / signature
-    attribution_label: re.Pattern | None = None  # « Copy AFTER X » avant le titre
+    attribution_label: re.Pattern | None = None  # « SCHOOL OF X » : attribution nuancée
+    credit_words: tuple[str, ...] = ()  # premier mot d'un crédit, lu avec tolérance à l'OCR
 
 
 @dataclass
@@ -356,6 +357,7 @@ def load_ia_config(path: Path) -> IaConfig:
         bio_max_blocks=int(sg.get("bio_max_blocks", 2)),
         min_chars=int(sg.get("min_chars", 25)),
         heading_outdent=float(sg.get("heading_outdent", 0)),
+        credit_words=tuple(sg.get("credit_words", ())),
         plate_max_chars=int(sg.get("plate_max_chars", 0)),
         running_head_max_y=float(sg.get("running_head_max_y", 0.12)),
         **{
@@ -401,6 +403,7 @@ class Heading:
     start: int
     end: int
     given: tuple[int, int, str] | None = None  # suite du nom dans la colonne : extrait exact
+    unreadable: bool = False  # nationalité et dates lues, nom abîmé
 
 
 @dataclass
@@ -421,6 +424,8 @@ class IaNotice:
     title: Title | None = None
     dims: bool = False  # une ligne de dimensions (même illisible) a été vue
     flags: list[str] = field(default_factory=list)
+    qualifier: tuple[int, Line] | None = None  # ligne d'attribution nuancée qui la couvre
+    near_dims: bool = False  # ouverte parce que des dimensions suivent : jamais de la biographie
 
     def chars(self) -> int:
         return sum(len(ln.text) for _, _, ln in self.lines)
@@ -432,6 +437,7 @@ class Segmented:
     headings: list[Heading]  # en-têtes d'artiste reconnus
     renvois: int
     heading_offsets: dict[int, list[int]]  # page -> offsets des en-têtes et renvois
+    bio_blocks: list[tuple[int, list[str]]]  # (vue, lignes) des blocs écartés comme biographie
 
 
 def _skip(seg: IaSegmentation, text: str) -> bool:
@@ -442,6 +448,12 @@ _DIMS_LOOSE = re.compile(
     r"^\W{0,3}H\s*[.,:]\s*\W*(?:\d|[gIl](?:\d|\b))|\bH\s*[.,:].{0,14}?[iI1l]n\b.{0,6}W"
 )
 _JUNK_PREFIX = re.compile(r"^[^A-Za-z]{0,4}")
+# deux mots en capitales n'importe où dans la ligne : un titre, même abîmé, pas une biographie
+_CAPS_RUN = re.compile(r"[A-Z]{3,}[,;\u2019']?\s+(?:[A-Z]{1,3}\s+){0,2}[A-Z]{3,}")
+_BIO_CUE = re.compile(
+    r"born|died|pupil|stud|paint|work|lived|lives|academy|school|portrait|subject|landscape|genre",
+    re.IGNORECASE,
+)
 _UPPER_START = re.compile(r"^\W*(?:\S{1,7}\s+)?\W*[A-Z]{3,}[,\u2019']?\s+\W*[A-Z]{2,}\b")
 
 
@@ -452,6 +464,36 @@ def column_left(page: AltoPage) -> float | None:
     return xs[(len(xs) * 3) // 4] if xs else None
 
 
+_PARTIAL_TITLE = re.compile(
+    r"^(?P<title>(?:[A-Z][A-Z\u2019'\-]*\s+)+[A-Z][A-Z\u2019'\-]*)(?=[,:]\s+(?:[A-Z]+\s+){0,2}[A-Z]*[a-z])"
+)
+
+
+def _is_signature(title: str, artist: Heading | None) -> bool:
+    """Tous les mots du « titre » sont ceux du nom de l'artiste : une signature transcrite."""
+    if artist is None:
+        return False
+    name = artist.name + (" " + artist.given[2] if artist.given else "")
+    known = [w.upper() for w in re.findall(r"[^\W\d_]{3,}", name)]
+    words = [w.upper() for w in re.findall(r"[^\W\d_]{3,}", title)]
+    return (
+        bool(words)
+        and len(words) <= 3
+        and all(any(fuzz.ratio(w, k) >= 75 for k in known) for w in words)
+    )
+
+
+def _is_credit(ln: Line, block_start: bool, seg: IaSegmentation) -> bool:
+    """Ligne de crédit ; en tête de bloc, le premier mot est lu avec tolérance (« Beauest »)."""
+    if seg.credit_start.match(ln.text):
+        return True
+    m = re.match(r"\W{0,3}([A-Za-z]{6,})\s+(?:of|from)\s+[A-Z]|\W{0,3}([A-Za-z]{6,}),\s", ln.text)
+    if not (block_start and m):
+        return False
+    word = m[1] or m[2]
+    return any(len(w) >= 6 and fuzz.ratio(word, w) >= 80 for w in seg.credit_words)
+
+
 def match_title(page: AltoPage, blk: Block, li: int, seg: IaSegmentation) -> Title | None:
     """Titre de notice commençant à la ligne `li` (jusqu'à quatre lignes, éventuellement sur deux
     blocs) : au moins un mot de trois capitales, ni année ni suite de signature. Extrait exact par
@@ -460,6 +502,12 @@ def match_title(page: AltoPage, blk: Block, li: int, seg: IaSegmentation) -> Tit
     following = [ln for b in page.blocks for ln in b.lines if ln.start >= start][:4]
     text = page.text[start : following[-1].end]
     m = seg.title.match(text)
+    partial = False
+    if not m and li == 0:  # « THE CALMADY CHILDREN, also called… » : partie en capitales seule
+        m = _PARTIAL_TITLE.match(text)
+        partial = bool(m) and len(re.findall(r"[A-Z]{3,}", m["title"])) >= 2
+        if not partial:
+            return None
     if not m or m.start("title") > len(blk.lines[li].text):
         return None
     t = m["title"]
@@ -467,9 +515,16 @@ def match_title(page: AltoPage, blk: Block, li: int, seg: IaSegmentation) -> Tit
         return None
     if seg.attribution_label and seg.attribution_label.match(t):
         return None
-    if not re.search(r"[A-Z]{3}", t) or re.search(r"\b1[5-9]\d\d$", t) or _DIMS_LOOSE.match(t):
+    if not re.search(r"[A-Z]{3}", t) or _DIMS_LOOSE.match(t):
         return None
     after = text[m.end() :].lstrip()
+    year = re.search(r"(,?)\s*\b1[5-9]\d\d$", t)
+    if year and not (  # « FRIEDLAND, 1807. (On June… » est un titre ; « BASTIDA 1906. » non
+        li == 0
+        and (year[1] or len(re.findall(r"[A-Z]{3,}", t)) >= 2)
+        and re.match(r"\(|A\s|[A-Z][a-z]", after)
+    ):
+        return None
     if seg.title_reject_follow and seg.title_reject_follow.match(after):
         return None
     return Title(-1, start + m.start("title"), start + m.end("title"), t)
@@ -520,6 +575,15 @@ def _find_headings(
             continue
         school = seg.artist_school and seg.artist_school.match(body)
         if not (seg.artist_header.match(body) or school):
+            c = seg.artist_confirm.search(body)
+            if outdented and c and c.start() < 60 and re.search(r";\s*born\b", body):
+                # en-tête au nom abîmé : ne pas laisser courir l'artiste précédent
+                h = Heading(
+                    ln.text, body[: c.start()], pi, ln.start + junk, ln.start + junk + c.start()
+                )
+                h.unreadable = True
+                found.append((y, h, ln.start))
+                used.add(ln.start)
             continue
         cut = seg.artist_end.search(body)
         name = body[: cut.start()] if cut and not school else body
@@ -644,7 +708,16 @@ def segment_volume(pages: list[AltoPage], seg: IaSegmentation, first: int, last:
     headings: list[Heading] = []
     renvois = 0
     offsets: dict[int, list[int]] = {}
+    bio: list[tuple[int, int, Line]] = []  # lignes en attente : biographie ou début de notice
+    bio_blocks: list[tuple[int, list[str]]] = []
+    qualifier: tuple[int, Line] | None = None
     heads: dict[int, tuple[str, str] | None] = {}
+
+    def discard(lines: list[tuple[int, int, Line]]) -> None:
+        by_block: dict[tuple[int, int], list[str]] = {}
+        for pi_, bi_, ln_ in lines:
+            by_block.setdefault((pi_, bi_), []).append(ln_.text)
+        bio_blocks.extend((pi_ + 1, texts) for (pi_, _), texts in by_block.items())
 
     def close() -> None:
         nonlocal cur
@@ -657,7 +730,9 @@ def segment_volume(pages: list[AltoPage], seg: IaSegmentation, first: int, last:
     for pi in range(first - 1, min(last, len(pages))):
         page = pages[pi]
         if seg.plate_max_chars and not any(
-            len(ln.text) > seg.plate_max_chars for b in page.blocks for ln in b.lines
+            len(ln.text) > seg.plate_max_chars and re.search(r"[a-z]", ln.text)
+            for b in page.blocks
+            for ln in b.lines
         ):
             continue
         col = column_left(page)
@@ -697,8 +772,11 @@ def segment_volume(pages: list[AltoPage], seg: IaSegmentation, first: int, last:
 
         last_block = None
         bio_block = None
-        for item in stream:
+        for idx, item in enumerate(stream):
             if len(item) == 2:  # en-tête ou renvoi
+                discard(bio)
+                bio.clear()
+                qualifier = None
                 close()
                 artist = item[1]
                 if artist is None:
@@ -714,26 +792,50 @@ def segment_volume(pages: list[AltoPage], seg: IaSegmentation, first: int, last:
             if new_block and cur is not None:
                 cur.credit_open = False  # un crédit tient dans un seul paragraphe
             title = match_title(page, blk, li, seg)
+            if title and _is_signature(title.text, artist):
+                title = None
             if title:
                 title.page = pi
             left = col is None or ln.bbox[0] <= col + 0.015
             at_start = li == 0 or blk.lines[li - 1].text.rstrip().endswith((".", ":"))
+            label = bool(
+                li == 0
+                and len(ln.text) < 60
+                and seg.attribution_label
+                and seg.attribution_label.match(ln.text)
+            )
+            near_dims = False
             if mode == "bio":
-                if (title and at_start) or (
-                    li == 0
-                    and (
-                        bio_n >= seg.bio_max_blocks
-                        or _UPPER_START.match(ln.text)  # titre abîmé : la notice commence
-                        or _DIMS_LOOSE.search(ln.text)
-                    )
+                if (title and at_start) or label:
+                    mode = "between"
+                    discard(bio)
+                    bio.clear()
+                elif li == 0 and (
+                    bio_n >= seg.bio_max_blocks
+                    or _UPPER_START.match(ln.text)  # titre abîmé : la notice commence
+                    or _near_entry_end(stream, idx, seg)
                 ):
                     mode = "between"
+                    near_dims = _near_entry_end(stream, idx, seg)
+                    # la notice commence au premier titre abîmé des lignes en attente
+                    k = next((k for k, x in enumerate(bio) if _CAPS_RUN.search(x[2].text)), None)
+                    discard(bio if k is None else bio[:k])
+                    if k is not None:
+                        cur = IaNotice(len(out) + 1, artist, lines=bio[k:], near_dims=True)
+                        cur.qualifier = qualifier
+                    bio.clear()
                 else:
                     if bio_block != bi:
                         bio_block = bi
-                        # le premier bloc après l'en-tête n'est compté qu'une fois
                         bio_n += 1
+                    bio.append((pi, bi, ln))
                     continue
+            if label:
+                if cur is not None and (cur.dims or cur.credit):
+                    close()
+                qualifier = (pi, ln)
+                if cur is not None:
+                    cur.qualifier = qualifier
             if (
                 cur is not None
                 and title
@@ -748,17 +850,20 @@ def segment_volume(pages: list[AltoPage], seg: IaSegmentation, first: int, last:
                     close()
                 elif (
                     not done
+                    and not cur.near_dims
                     and cur.title is None
                     and at_start
                     and not _UPPER_START.match(cur.lines[0][2].text)
                 ):
-                    cur = None  # reste de biographie : la notice repart de ce titre
+                    discard(cur.lines)  # reste de biographie : la notice repart de ce titre
+                    cur = None
             if cur is None:
                 if sum(c.isalpha() for c in ln.text) < 4:
                     continue  # parasite isolé : n'ouvre pas de notice
-                if seg.credit_start.match(ln.text) and out and out[-1].credit:
+                if _is_credit(ln, li == 0, seg) and out and out[-1].credit:
                     continue  # second crédit orphelin : non rattaché
-                cur = IaNotice(len(out) + 1, artist, title=title)
+                cur = IaNotice(len(out) + 1, artist, title=title, near_dims=near_dims)
+                cur.qualifier = qualifier
             cur.lines.append((pi, bi, ln))
             if _DIMS_LOOSE.search(ln.text) or parse_dims_line(ln.text):
                 cur.dims = True
@@ -766,12 +871,13 @@ def segment_volume(pages: list[AltoPage], seg: IaSegmentation, first: int, last:
                 cur.credit.append((pi, bi, ln))
                 if seg.credit_year.search(ln.text) or len(cur.credit) >= seg.credit_max_lines:
                     close()
-            elif seg.credit_start.match(ln.text) and not cur.credit:
+            elif _is_credit(ln, li == 0, seg) and not cur.credit:
                 cur.credit = [(pi, bi, ln)]
                 if seg.credit_year.search(ln.text):
                     close()
                 else:
                     cur.credit_open = True
+    discard(bio)
     close()
     # un titre courant illisible (aucun artiste du volume ne lui ressemble) n'est pas un contrôle
     known = {_name_key(h.name) for h in headings}
@@ -785,25 +891,54 @@ def segment_volume(pages: list[AltoPage], seg: IaSegmentation, first: int, last:
             and not heading_compatible(n.artist.name, head)
         ):
             n.flags.append("artist_heading_conflict")
+        if n.artist is not None and n.artist.unreadable:
+            n.flags.append("artist_heading_conflict")
+        if n.qualifier is not None:
+            n.flags.append("attribution_qualified")
         if n.title is None:
             n.flags.append("title_missing")
         if _two_notices(n):
             n.flags.append("segmentation_uncertain")
-    return Segmented(out, headings, renvois, offsets)
+    return Segmented(out, headings, renvois, offsets, bio_blocks)
+
+
+def _near_entry_end(stream: list, idx: int, seg: IaSegmentation) -> bool:
+    """Le bloc qui commence ici contient des dimensions ou un crédit, ou le bloc suivant commence
+    par eux : ce n'est pas une biographie."""
+    bi = stream[idx][1]
+    after = []
+    for it in stream[idx:]:
+        if len(it) == 2:
+            break
+        if it[1] != bi:
+            after = [it[3]]
+            break
+        if _DIMS_LOOSE.search(it[3].text) or _is_credit(it[3], it[2] == 0, seg):
+            return True
+    return any(_DIMS_LOOSE.search(x.text) or _is_credit(x, True, seg) for x in after)
 
 
 def _two_notices(n: IaNotice) -> bool:
-    """Deux jeux de dimensions portant chacun un titre : fusion probable. Un second jeu sans
-    second titre (diptyque, revers) n'en est pas une."""
-    seen_dims, second_title = False, False
-    for _, _, ln in n.lines:
+    """Fusion probable : deux jeux de dimensions portant chacun un titre, deux lignes « H. … » en
+    tête de paragraphe, ou une liste de titres sans dimensions. Un second jeu sans second titre
+    (diptyque, revers) n'en est pas une."""
+    seen_dims, second_title, own_dims, listed, last = False, False, 0, 0, None
+    for pi, bi, ln in n.lines:
+        first_of_block = (pi, bi) != last
+        last = (pi, bi)
         if parse_dims_line(ln.text) or _DIMS_LOOSE.search(ln.text):
             if second_title:
                 return True
             seen_dims = True
-        elif seen_dims and _UPPER_START.match(ln.text):
+            own_dims += first_of_block and bool(re.match(r"\W{0,3}H\b", ln.text))
+        elif seen_dims and (
+            _UPPER_START.match(ln.text)
+            or (first_of_block and len(ln.text) < 30 and re.search(r"[A-Z]{4,}[.:]$", ln.text))
+        ):
             second_title = True
-    return False
+        if first_of_block and len(ln.text) < 45 and re.search(r"[A-Z]{3}.*[.:]$", ln.text):
+            listed += 1
+    return own_dims >= 2 or (not seen_dims and listed >= 3)
 
 
 def segment_ia(pages: list[AltoPage], seg: IaSegmentation, first: int, last: int) -> list[IaNotice]:
@@ -811,6 +946,9 @@ def segment_ia(pages: list[AltoPage], seg: IaSegmentation, first: int, last: int
 
 
 # --- attributs locaux, avec offsets ------------------------------------------------------------
+
+
+_MARGIN_NOISE = re.compile(r"(?:(?<=\n)|(?<= ))(?:Gallery|Stairway|[NS]\. ?[EW]\.)[ \n]+")
 
 
 def clean_join(lines: list[str]) -> str:
@@ -854,7 +992,12 @@ def extract_attrs(n: IaNotice, assets: dict[int, str], seg: IaSegmentation) -> l
             add("artist_given", h.page, *h.given, h.given[2])
     if n.title is not None:
         t = n.title
-        add("title", t.page, t.start, t.end, t.text, clean_join(t.text.split("\n")))
+        value = clean_join(_MARGIN_NOISE.sub("", t.text).split("\n"))
+        value = re.sub(r"[.;]?\s*\u2014$", "", value)  # « FRANKLIN. — (1706… »
+        add("title", t.page, t.start, t.end, t.text, value)
+    if n.qualifier is not None and n.qualifier[0] in assets:
+        pi, ln = n.qualifier
+        add("attribution_qualifier", pi, ln.start, ln.end, ln.text, ln.text)
     for pi, _, ln in n.lines:
         d = parse_dims_line(ln.text)
         if d:
@@ -1000,6 +1143,62 @@ def _reason_category(reason: str) -> str:
     return reason.split(" (")[0]
 
 
+def _local_attrs(attrs: list[dict]):
+    from lesternowak.referentials import LocalAttrs
+
+    by = {a["kind"]: a for a in attrs}
+    dims = (by.get("dimensions") or {}).get("value")
+    if dims is None:
+        return None
+    cm = (dims["h_cm"], dims["w_cm"]) if dims["h_cm"] and dims["w_cm"] else None
+    return LocalAttrs(
+        dimensions_cm=cm,
+        dimension_inch_options=(tuple(dims["h_in_options"]), tuple(dims["w_in_options"])),
+    )
+
+
+def title_counter_evidence(artworks: list[ArtworkRef], refs: dict) -> int:
+    """Une fiche retenue par E2 est retirée si une autre notice du même artiste, de dimensions
+    compatibles (ou non lues), porte un titre nettement plus proche de celui de la fiche. Le titre
+    ne résout jamais rien : il ne fait qu'abstenir."""
+    from lesternowak.referentials import _norm, _signals
+
+    def near(a: ArtworkRef, title: str) -> float:
+        return fuzz.token_set_ratio(_norm(a.title), _norm(title)) if a.title else 0.0
+
+    by_artist: dict[str, list[ArtworkRef]] = {}
+    for a in artworks:
+        if a.artist_heading:
+            by_artist.setdefault(a.artist_heading, []).append(a)
+    hits = []
+    for a in artworks:
+        if not (a.resolution and a.resolution.status == "resolved"):
+            continue
+        ref = refs[a.resolution.candidates[0]]
+        mine = near(a, ref.title)
+        for b in by_artist.get(a.artist_heading or "", []):
+            if b is a or (b.resolution and b.resolution.status == "resolved"):
+                continue
+            theirs = near(b, ref.title)
+            if theirs < 60 or theirs - mine < 25:
+                continue
+            local = _local_attrs(b.local_attributes)
+            if local is None or _signals(local, ref).dimensions:
+                hits.append((a, ref, b))
+                break
+    for a, ref, b in hits:
+        a.resolution = Resolution(
+            status="unresolved",
+            candidates=[ref.ref_id],
+            signals=a.resolution.signals,
+            reason=(
+                f"[titre contraire] {ref.ref_id} « {ref.title} » : la notice "
+                f"{b.artwork_local_id} « {b.title} » a un titre nettement plus proche"
+            ),
+        )
+    return len(hits)
+
+
 def resolve_notice(attrs: list[dict], refs) -> tuple[Resolution, str | None]:
     """E2 composite via `referentials.resolve` ; renvoie (résolution, catégorie de refus)."""
     from lesternowak.referentials import LocalAttrs, resolve
@@ -1024,6 +1223,17 @@ def resolve_notice(attrs: list[dict], refs) -> tuple[Resolution, str | None]:
         dimension_inch_options=(tuple(dims["h_in_options"]), tuple(dims["w_in_options"])),
     )
     res = resolve(local, refs)
+    if res.status == "resolved" and "attribution_qualifier" in by:
+        # « SCHOOL OF X » : le maître ne départage pas entre des fiches d'artistes différents
+        others = resolve(local.model_copy(update={"artist": None}), refs).candidates
+        if len(others) > 1:
+            res = res.model_copy(
+                update={
+                    "status": "unresolved",
+                    "reason": "attribution nuancée : le maître ne départage pas les candidats",
+                    "candidates": others,
+                }
+            )
     cat = None if res.status == "resolved" else _reason_category(res.reason)
     return (
         Resolution(
@@ -1042,6 +1252,10 @@ def resolve_notice(attrs: list[dict], refs) -> tuple[Resolution, str | None]:
 
 def _sha(s: str) -> str:
     return hashlib.sha256(s.encode()).hexdigest()
+
+
+# drapeaux qui interdisent de proposer un lien ou de rapprocher la notice
+_BLOCKING = ("segmentation_uncertain", "title_missing", "artist_heading_conflict")
 
 
 def build_ia_volume(
@@ -1120,7 +1334,7 @@ def build_ia_volume(
             local_attributes=attrs,
             flags=list(n.flags),
         )
-        blocked = [f for f in ("segmentation_uncertain", "title_missing") if f in n.flags]
+        blocked = [f for f in _BLOCKING if f in n.flags]
         if blocked:
             art.resolution = Resolution(
                 status="unresolved", reason=f"[{blocked[0]}] notice non fiable, non rapprochée"
@@ -1132,10 +1346,7 @@ def build_ia_volume(
             )
             reasons["sans référentiel"] += 1
         else:
-            usable = attrs
-            if "artist_heading_conflict" in n.flags:  # artiste douteux : jamais un signal
-                usable = [a for a in attrs if a["kind"] not in ("artist", "artist_given")]
-            art.resolution, cat = resolve_notice(usable, refs)
+            art.resolution, cat = resolve_notice(attrs, refs)
             if cat:
                 reasons[cat] += 1
         artworks.append(art)
@@ -1200,6 +1411,9 @@ def build_ia_volume(
                     reason=f"[fiche revendiquée par {len(arts)} notices] {ref_id}",
                 )
                 reasons["fiche revendiquée par plusieurs notices"] += 1
+    contradicted = title_counter_evidence(artworks, ref_by_id)
+    if contradicted:
+        reasons["titre contraire"] += contradicted
     for a in artworks:
         r = a.resolution
         if r and r.status == "resolved":
@@ -1225,7 +1439,7 @@ def build_ia_volume(
         rights = list(rights_text)
         if a.id in res_by_art:
             rights += met_image_rights(res_by_art[a.id], t0)
-        blocked = [f for f in ("segmentation_uncertain", "title_missing") if f in a.flags]
+        blocked = [f for f in _BLOCKING if f in a.flags]
         for sid in notice_spans[a.id]:
             sp = spans[sid]
             first = a.local_label or ""
@@ -1311,6 +1525,13 @@ def build_ia_volume(
         "artist_headings": len(segmented.headings),
         "artist_headings_split": sum(1 for h in segmented.headings if h.given),
         "renvois": segmented.renvois,
+        "bio_blocks": len(segmented.bio_blocks),
+        "bio_blocks_over_4_lines": sum(1 for _, t in segmented.bio_blocks if len(t) > 4),
+        "bio_long_without_cue": [
+            {"view": v, "first_line": t[0]}
+            for v, t in segmented.bio_blocks
+            if len(t) > 4 and not _BIO_CUE.search(" ".join(t))
+        ],
         "flags": dict(Counter(f for a in artworks for f in a.flags).most_common()),
         "links_unresolved": sum(1 for lk in links if lk.status == LinkStatus.unresolved),
         "spans_no_analysis": sum(1 for sp in spans.values() if sp.content_flag == "no_analysis"),

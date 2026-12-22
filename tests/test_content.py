@@ -13,3 +13,13 @@ def test_description_is_not_flagged():
     assert content_flag(t, "fre") is None
     t = "THE HILL. A garden\nGallery with an old gentleman on a ladder picking roses from a wall."
     assert content_flag(t, "eng", "THE HILL.") is None
+
+
+def test_cross_reference_is_removed_alone_not_the_sentence():
+    rest = " A low building stands among tall trees beside a quiet river at dusk."
+    assert content_flag("(See Millet.)" + rest, "eng") is None
+    t = "(Planche XII.) Une jeune femme debout porte un costume de vestale et tient une lampe."
+    assert content_flag(t, "fre") is None
+    t = "Étude d'atelier, homme nu assis sur un bloc de pierre et tenant un long bâton."
+    assert content_flag(t, "fre") is None
+    assert content_flag("Étude d'atelier.\n(Planche XII.) Voir le n° 12.", "fre") == "no_analysis"

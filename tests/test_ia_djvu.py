@@ -237,7 +237,7 @@ def test_met_image_rights_three_cases():
 
 # --- mise en page du Met (pages synthétiques) ---------------------------------------------------
 
-M, C, W = 0.10, 0.21, 0.001  # marge, colonne, largeur d'un caractère (coordonnées 0-1)
+M, C, W = 0.10, 0.21, 0.004  # marge, colonne, largeur d'un caractère (coordonnées 0-1)
 PROSE = "A wide landscape with a river in the foreground and trees."
 DIMS = "H. 10 in. W. 20 in. Canvas."
 
@@ -394,7 +394,13 @@ def test_biography_tail_not_in_notice():
 
 
 def test_multiline_title_margin_code_and_missing_title():
-    p = page(col(0.1, "SEARCHLIGHT, HARBOR ENTRANCE, SANTIAGO", "DE CUBA. In the foreground."))
+    p = page(
+        col(
+            0.1,
+            "SEARCHLIGHT, HARBOR ENTRANCE, SANTIAGO",
+            "DE CUBA. In the foreground is the terrace of an old fort.",
+        )
+    )
     (n,) = seg(p).notices
     t = attrs(n, p)["title"]
     assert t["value"] == "SEARCHLIGHT, HARBOR ENTRANCE, SANTIAGO DE CUBA" and "\n" in t["text"]
@@ -457,3 +463,113 @@ def test_flags_make_links_unresolved_and_no_analysis_is_counted(tmp_path):
     arts = export.read_jsonl(out / "artworks.jsonl", ArtworkRef)
     assert arts[1].title == "" and arts[1].resolution.reason.startswith("[title_missing]")
     assert len(review.ia_notices_items(out)) == 1
+
+
+# --- relecture indépendante ---------------------------------------------------------------------
+
+
+def test_year_ending_title_partial_lowercase_title_and_dims_h():
+    for first, want in (
+        (f"FRIEDLAND, 1807. (On June 14) {PROSE}", "FRIEDLAND, 1807"),
+        (f"THE CALMADY CHILDREN, also called NATURE. {PROSE}", "THE CALMADY CHILDREN"),
+        ("BERMUDA.", "BERMUDA"),
+        (f"LANDSCAPE;SPRING. {PROSE}", "LANDSCAPE;SPRING"),
+    ):
+        (n,) = seg(page(col(0.1, first, "H. 15 in. W. 21 in. Water color.", PROSE))).notices
+        assert n.title.text == want
+    p = page(col(0.1, f"THE HILL. {PROSE}", DIMS, "BASTIDA 1906."))
+    assert [n.title.text for n in seg(p).notices] == ["THE HILL"]
+
+
+@pytest.mark.parametrize(
+    "first_block", ["Twelve panels of heads and", "Pp PoreceMETERY OF EL VIETTA"]
+)
+def test_block_before_dimensions_is_not_biography(first_block):
+    p = page(
+        [(M, 0.1, "DUBOIS, Paul. French; born 1830 at Paris.")],
+        col(0.15, "He studied in Paris."),
+        col(0.20, first_block, PROSE),
+        col(0.30, DIMS),
+        col(0.35, "Gift of John Doe, 1900."),
+    )
+    s = seg(p)
+    (n,) = s.notices
+    assert n.lines[0][2].text == first_block and n.credit and "title_missing" in n.flags
+    assert [t for _, t in s.bio_blocks] == [["He studied in Paris."]]
+
+
+def test_tolerant_credit_signature_and_list():
+    (n,) = seg(page(*notice(0.1, "THE HILL", "Beauest of John Doe, 1900."))).notices
+    assert n.credit
+    p = page(
+        [(M, 0.05, "COSTA, Lorenzo. Italian; born 1460 at Ferrara.")],
+        col(0.1, f"THREE SAINTS. {PROSE}"),
+        col(0.15, DIMS),
+        col(0.2, "L-COSTA-F."),
+        col(0.25, "Gift of John Doe, 1900."),
+    )
+    (n,) = seg(p).notices
+    assert n.title.text == "THREE SAINTS" and n.credit
+    p = page(
+        col(0.1, "EDWARD KELLOGG."),
+        col(0.15, "MRS. KELLOGG."),
+        col(0.2, "GARDINER SPRING."),
+        col(0.3, "Portraits of four members of the same family."),
+    )
+    assert any("segmentation_uncertain" in n.flags for n in seg(p).notices)
+
+
+def test_attribution_qualifier_is_kept_until_next_heading():
+    p = page(
+        [(M, 0.05, "GIOTTO DI BONDONE. Italian; born 1266.")],
+        *notice(0.1, "THE FIRST"),
+        col(0.2, "SCHOOL OF GIOTTO."),
+        *notice(0.25, "THE EPIPHANY"),
+        *notice(0.35, "THE THIRD"),
+        [(M, 0.45, "GIORGIONE. Italian; born 1478.")],
+        *notice(0.5, "THE LAST"),
+    )
+    a, b, c, d = seg(p).notices
+    assert [("attribution_qualified" in n.flags) for n in (a, b, c, d)] == [
+        False,
+        True,
+        True,
+        False,
+    ]
+    assert attrs(b, p)["attribution_qualifier"]["text"] == "SCHOOL OF GIOTTO."
+    assert b.title.text == "THE EPIPHANY"
+
+
+def test_unreadable_heading_does_not_keep_previous_artist():
+    p = page(
+        [(M, 0.05, "DOSSI, Dosso. Italian; born 1479.")],
+        *notice(0.1, "THE FIRST"),
+        [(M, 0.2, "| e a Dou. a Dow), Geete Dutch; born 1613")],
+        *notice(0.25, "PORTRAIT OF THE ARTIST"),
+    )
+    _, b = seg(p).notices
+    assert b.flags == ["artist_heading_conflict"] and not b.artist.name.startswith("DOSSI")
+
+
+def test_title_counter_evidence_only_abstains():
+    def art(n, title, status):
+        return ArtworkRef(
+            id=f"a{n}",
+            artwork_local_id=f"v#{n}",
+            title=title,
+            artist_heading="FRERE",
+            resolution=ia.Resolution(
+                status=status, candidates=["met:1"] if status == "resolved" else []
+            ),
+        )
+
+    r = ref("1", BIG).model_copy(update={"title": "Jerusalem from the Mount of Olives"})
+    arts = [
+        art(1, "CAIRO; EVENING", "resolved"),
+        art(2, "JERUSALEM FROM THE ENVIRONS", "unresolved"),
+    ]
+    assert ia.title_counter_evidence(arts, {"met:1": r}) == 1
+    assert (
+        arts[0].resolution.status == "unresolved" and "titre contraire" in arts[0].resolution.reason
+    )
+    assert arts[1].resolution.status == "unresolved"

@@ -24,7 +24,7 @@ _METADATA = {
         |Sign[ée]\b|Dat[ée]\b|Don\b|Legs\b|L[ée]gu[ée]\b|Envoi\b|Acquis|Achet[ée]|Donn[ée]\b
         |Salons?\b|Exposition\b|Grav[ée]\b|Landon\b|Filhol\b|Estimation\b
         |Collection\b|Ancienne\s+collection\b|Mus[ée]e\s+(?:Nap|Roy)|Ce\s+tableau\s+est\s+actuellement
-        |[ÉE]tude\s+d|R[ée]serves\b|Voir\b|\(?Planche\b
+        |[ÉE]tude\s+d[^,;:]{0,25}\W*$|R[ée]serves\b
         )""",
         re.VERBOSE,
     ),
@@ -32,10 +32,20 @@ _METADATA = {
         r"""^\W*(?:
         H\s*[.,:]\s*\W*[\dIlo]|W\s*[.,:]\s*\W*\d|Canvas\b|Wood\b|Panel\b|Signed\b|Dated\b|Inscribed\b
         |Ex\s+coll|Bulletin\b|Gifts?\b|Bequest\b|Purchase\b|Lent\b|Anonymous\s+gift|Presented\b
-        |Wing\b|Gallery\b|ill\b|pp?\.|See\b|Catalogue\b
+        |Wing\b|Gallery\b|ill\b|pp?\.|Catalogue\b
         )""",
         re.VERBOSE,
     ),
+}
+
+
+# renvois : seuls la parenthèse ou le renvoi sont retirés, jamais la suite du segment
+_XREF = {
+    "fre": re.compile(
+        r"\((?:Voir|Planche)\b[^()]{0,60}\)|(?<![^\s])(?:Voir|Planche)\b[^.;()]{0,40}(?:[.;]|$)",
+        re.MULTILINE,
+    ),
+    "eng": re.compile(r"\(See\b[^()]{0,60}\)|(?<![^\s])See\b[^.;()]{0,40}(?:[.;]|$)", re.MULTILINE),
 }
 
 
@@ -47,6 +57,8 @@ def prose_words(text: str, language: str, heading: str | None = None) -> int:
         body = body[len(heading) :]
     if language == "eng":
         body = _NOISE_ENG.sub("", body)
+    if language in _XREF:
+        body = _XREF[language].sub("", body)
     meta = _METADATA.get(language)
     n = 0
     for seg in _SEGMENT.split(body):

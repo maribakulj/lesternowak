@@ -69,6 +69,21 @@ class RunningHead:
 
 
 @dataclass
+class MarginHeading:
+    """Intitulé non reconnu par `artist_heading` : ligne au bord gauche, à corps d'intitulé
+    (date, ville, « Élève de ») ; illisible, il clôt la notice sans établir l'artiste."""
+
+    shapes: list[re.Pattern]
+    readable: re.Pattern
+    cue: re.Pattern
+    cue_lines: int = 3
+    margin_tol: float = 0.025
+    # ligne de fin de notice (don, legs…) : après elle, une ligne datée non lisible suffit
+    after: re.Pattern | None = None
+    unreadable: re.Pattern | None = None
+
+
+@dataclass
 class Segmentation:
     notice_start: re.Pattern
     max_gap: int = 5
@@ -82,6 +97,9 @@ class Segmentation:
     heading_continuation: bool = False  # ligne suivant un intitulé : suite, pas un nouveau
     artist_heading_reliable: bool = True  # sinon : clôt la notice, artiste non établi
     cross_reference: re.Pattern | None = None  # notice qui n'est qu'un renvoi : aucun lien
+    margin_heading: MarginHeading | None = None
+    signature: re.Pattern | None = None  # groupe « name » : nom lu dans la signature
+    anonymous_heading: re.Pattern | None = None  # intitulés sans nom : pas de contre-indice
 
 
 @dataclass
@@ -130,6 +148,19 @@ def load_config(path: Path) -> CatalogueConfig:
             artist_heading_reliable=bool(sg.get("artist_heading_reliable", True)),
             cross_reference=rx("cross_reference"),
         )
+        seg.signature = rx("signature")
+        seg.anonymous_heading = rx("anonymous_heading")
+        mh = sg.get("margin_heading")
+        if mh:
+            seg.margin_heading = MarginHeading(
+                [re.compile(x) for x in mh["shapes"]],
+                re.compile(mh["readable"]),
+                re.compile(mh["cue"]),
+                int(mh.get("cue_lines", 3)),
+                float(mh.get("margin_tol", 0.025)),
+                re.compile(mh["after"]) if mh.get("after") else None,
+                re.compile(mh["unreadable"]) if mh.get("unreadable") else None,
+            )
         rh = sg.get("running_head")
         if rh:
             seg.running_head = RunningHead(
@@ -392,6 +423,59 @@ def head_conflicts(running: str, artist: str, threshold: float = 75) -> bool:
     return fuzz.partial_ratio(a, b) < threshold
 
 
+def margin_headings(
+    page: AltoPage, mh: MarginHeading | None, start_lines: set[tuple[int, int]]
+) -> dict[tuple[int, int], bool]:
+    """{(bloc, ligne): lisible} des intitulés repérés par leur place au bord gauche."""
+    if mh is None:
+        return {}
+    flat = [(bi, li, ln) for bi, b in enumerate(page.blocks) for li, ln in enumerate(b.lines)]
+    xs = [ln.bbox[0] for bi, li, ln in flat if (bi, li) in start_lines and ln.bbox[3] > 0]
+    if not xs:
+        xs = sorted(ln.bbox[0] for _, _, ln in flat if ln.bbox[3] > 0)
+        if not xs:  # pas de géométrie : aucune détection
+            return {}
+        xs = [xs[len(xs) // 10]]
+    margin = statistics.median(xs)
+    out = {}
+    for k, (bi, li, ln) in enumerate(flat):
+        if (bi, li) in start_lines or abs(ln.bbox[0] - margin) > mh.margin_tol:
+            continue
+        body = []
+        for bj, lj, x in flat[k : k + mh.cue_lines]:
+            if body and (bj, lj) in start_lines:
+                break
+            body.append(x.text)
+        if not mh.cue.search("\n".join(body)):
+            continue
+        if any(rx.search(ln.text) for rx in mh.shapes):
+            out[(bi, li)] = bool(mh.readable.search(ln.text))
+        elif (
+            mh.after
+            and mh.unreadable
+            and k
+            and mh.after.search(flat[k - 1][2].text)
+            and mh.unreadable.search("\n".join(body))
+        ):
+            out[(bi, li)] = False
+    return out
+
+
+def signature_conflicts(text: str, seg: Segmentation, artist: str, threshold: float = 60) -> bool:
+    """La signature transcrite nomme quelqu'un qui ne ressemble pas à l'artiste (prudent)."""
+    if seg.signature is None or (seg.anonymous_heading and seg.anonymous_heading.search(artist)):
+        return False
+    head = _name_key(re.split(r"[.,](?=\s+\S{3})", artist)[0])
+    names = []
+    for m in seg.signature.finditer(text):
+        words = re.findall(r"\b[A-ZÉÈÀÇ][^\W\d_]{4,}", re.sub(r"-+\s*\n\s*", "", m.group("name")))
+        names += [_norm(w).replace(" ", "") for w in words]
+    if len(head) < 4 or not names:
+        return False
+    whole = _name_key(artist.split("Élève")[0])
+    return all(fuzz.partial_ratio(n, whole) < threshold for n in names if n)
+
+
 def segment(pages: list[AltoPage], seg: Segmentation) -> list[Notice]:
     cands = list(_candidates(pages, seg))
     starts = {
@@ -401,11 +485,17 @@ def segment(pages: list[AltoPage], seg: Segmentation) -> list[Notice]:
     cur: Notice | None = None
     artist: str | None = None
     name: str | None = None
+    unknown = False  # intitulé illisible : artiste non établi jusqu'au suivant
     n_line = 0
     last_heading = -2  # rang de la dernière ligne d'intitulé (ou de sa suite)
     for pi, pg in enumerate(pages):
         running = running_head_lines(pg, seg.running_head)
         first_on_page = len(notices)
+        carried = cur
+        page_artists: list[str] = []
+        margins = margin_headings(
+            pg, seg.margin_heading, {(bi, li) for p_, bi, li in starts if p_ == pi}
+        )
         for bi, b in enumerate(pg.blocks):
             run_start = None  # première ligne de la série courante dans ce bloc
             for li, ln in enumerate(b.lines):
@@ -421,6 +511,7 @@ def segment(pages: list[AltoPage], seg: Segmentation) -> list[Notice]:
                     len(ln.text) < 60
                 )
                 m = seg.artist_heading.match(ln.text) if seg.artist_heading else None
+                margin = None if m or skip or key in starts else margins.get((bi, li))
                 ref = bool(m and seg.heading_reference and seg.heading_reference.search(ln.text))
                 if m and not ref and seg.heading_continuation and last_heading == n_line - 1:
                     last_heading = n_line  # suite de l'intitulé (nom sur deux lignes)
@@ -438,11 +529,12 @@ def segment(pages: list[AltoPage], seg: Segmentation) -> list[Notice]:
                         ocr_digit_fix=c.loose,
                         suffix=c.suffix,
                         artist_name=name,
+                        flags=["artist_not_established"] if unknown else [],
                     )
                     notices.append(cur)
                     run_start = li
                     continue
-                breaker = skip or is_cap or bool(m)
+                breaker = skip or is_cap or bool(m) or margin is not None
                 if breaker:
                     if cur is not None and run_start is not None:
                         cur.runs.append((pi, bi, run_start, li - 1))
@@ -452,7 +544,15 @@ def segment(pages: list[AltoPage], seg: Segmentation) -> list[Notice]:
                             artist = ln.text
                             name = m.groupdict().get("name") or ln.text
                             last_heading = n_line
+                            unknown = False
+                            page_artists.append(name)
                         cur = None  # un intitulé d'artiste clôt la notice précédente
+                    elif margin is not None:
+                        artist = name = ln.text if margin else None
+                        unknown = not margin
+                        if margin:
+                            page_artists.append(ln.text)
+                        cur = None
                     continue
                 if cur is not None and run_start is None:
                     run_start = li
@@ -461,6 +561,18 @@ def segment(pages: list[AltoPage], seg: Segmentation) -> list[Notice]:
         if artist is not None and any(head_conflicts(t, name or artist) for t in running.values()):
             for nt in notices[first_on_page:]:
                 if nt.artist_heading == artist:
+                    nt.flags.append("artist_heading_conflict")
+        # titre courant ne ressemblant à AUCUN artiste de la page : toutes ses notices
+        here = notices[first_on_page:]
+        if carried is not None and any(r[0] == pi for r in carried.runs):
+            here = [carried, *here]
+        names = [n.artist_name for n in here if n.artist_name] + page_artists
+        if names and any(
+            len(_name_key(t)) >= 3 and all(head_conflicts(t, n) for n in names)
+            for t in running.values()
+        ):
+            for nt in here:
+                if nt.artist_heading and "artist_heading_conflict" not in nt.flags:
                     nt.flags.append("artist_heading_conflict")
     if not seg.artist_heading_reliable:
         for nt in notices:
@@ -1026,6 +1138,12 @@ def _assemble(cfg, client, out, sheet, pages, oai_xml, t0, notes, ref_index, cou
                     )
                 )
             notice_texts[number] = "\n".join(texts)
+            if (
+                art.artist_heading
+                and "artist_heading_conflict" not in art.flags
+                and signature_conflicts(notice_texts[number], cfg.segmentation, art.artist_heading)
+            ):
+                art.flags.append("artist_heading_conflict")
             artworks.append(art)
             if nt.artist_name:
                 artist_names[art.id] = nt.artist_name
