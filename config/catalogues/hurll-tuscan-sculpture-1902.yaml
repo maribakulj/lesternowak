@@ -1,0 +1,43 @@
+# Estelle M. Hurll, Tuscan Sculpture of the Fifteenth Century (Riverside Art Series, 1902). Internet
+# Archive (Brigham Young University). Sculptures. Même disposition que hurll-rembrandt-1899.
+# L'introduction n'est pas reliée. La plage commence au chapitre II : la planche du chapitre I
+# (« Musical Angels ») vient d'une photographie créditée « Nava » (nom isolé, table vue 13), droit
+# d'image non établi ; la voie chapitres ne sait pas restreindre une planche seule. Le
+# `catalogue_number` (rang du chapitre lu) vaut donc le numéro imprimé moins un.
+# ATTENTION : les légendes portent le sculpteur entre parenthèses et les titres de chapitre « BY … » :
+# `plate_title` (égalité stricte) laisse les planches `unresolved` ; non corrigeable par configuration.
+# Essai du 2026-12-22 : 15 images, 0 proposée.
+id: hurll-tuscan-sculpture-1902
+source: internet_archive
+identifier: tuscansculptureo00hurl
+route: ia_djvu_chapters
+type: art_book
+language: eng
+rights_sheet: docs/sources/inventory/peinture_sculpture.yaml
+pages:
+  first: 33   # chapitre I
+  last: 120   # fin du chapitre XVI ; ensuite : vocabulaire
+entries:
+  catalogue: Hurll, Tuscan Sculpture of the Fifteenth Century, 1902
+segmentation:
+  footnote: '^[\^1*''] ?(See |St\. |Tennyson|Not |Quoted|At the|Wordsworth|Ephesians|Walter|Maurice|2 Timothy|The literal|Chapter)'
+  extra_plate_pages: [8]   # frontispice
+  min_chars: 20
+
+# mêmes règles que Rembrandt, sans les noms propres au volume
+passage_triage:
+  - {name: noise_too_short, category: noise, max_letters: 4}
+  - {name: noise_symbols, category: noise, max_letter_share: 0.45}
+  - {name: footnote, category: reference, section: footnote}
+  - name: quotation
+    category: reference
+    pattern: '^\W{0,3}[“"‘]'
+  - name: visual_description
+    category: describes
+    pattern: "(?i)\\b(in (this|the|our) (picture|statue|marble|bust|relief|head|tomb)|(the|our) (picture|illustration) (represents|shows|illustrates)|we (see|may see)|(his|her) (face|eyes|hands?|head) |(he|she) (wears|holds|stands|sits|kneels))\\b"
+  - name: biography
+    category: biography
+    pattern: '(?i)\b(sculptor (was born|married|died|removed|lived)|his (wife|marriage|childhood|boyhood)|1[34]\d\d)\b'
+  - name: judgment
+    category: comments
+    pattern: '(?i)\b(sculptor|artist|master(piece)?|picture|statue|marble|bronze|bust|relief|head|composition|Donatello|Robbia)\b'

@@ -322,3 +322,141 @@ volumes:
         recherchés maison par maison.
       evidence_url: "https://archive.org/metadata/greeksculptureco00hurl"
       checked_at: 2026-12-22
+
+  - id: hurll-murillo-1900
+    platform: internet_archive
+    title: "Murillo: a collection of fifteen pictures and a portrait of the painter (Riverside Art Series)"
+    creator: "Hurll, Estelle May (1863-1924)"
+    date: "1900"
+    date_note: "mention « Copyright, 1900 » (vue 12) et métadonnée Internet Archive"
+    type: art_book
+    language: eng
+    url: "https://archive.org/details/murillocollectio00hurl"
+    djvu_url: "https://archive.org/download/murillocollectio00hurl/murillocollectio00hurl_djvu.xml"
+    evidence_url: "http://id.loc.gov/authorities/names/nr95022025"
+    text_license_or_status: public_domain
+    pd_status: yes
+    pd_basis: >-
+      E. M. Hurll, seule autrice : notice d'autorité de la Library of Congress nr95022025
+      (1863-1924), lue le 2026-12-22 par
+      https://id.loc.gov/authorities/names/suggest2?q=Hurll%2C%20Estelle ; morte depuis plus de
+      70 ans (CPI, art. L. 123-1). Limite : les textes et vers cités dans les chapitres restent ceux
+      de leurs auteurs, dont les dates n'ont pas été vérifiées une à une.
+    image_source: "planches imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        reproductions de 1900 de tableaux de Murillo (mort en 1682). Reproduction fidèle d'une
+        œuvre visuelle du domaine public : aucun droit nouveau sauf création originale (directive
+        (UE) 2019/790, art. 14). Crédits lus à la table (vues 15-16) : Braun, Clement & Co., Franz
+        Hanfstaengl (maisons) ; frontispice « from Photograph of the Painting in the Althorp
+        Gallery », sans nom. Publication de plus de 70 ans (œuvre collective ou anonyme, CPI, art.
+        L. 123-3). Limite : opérateurs des maisons non recherchés.
+      evidence_url: "https://archive.org/metadata/murillocollectio00hurl"
+      checked_at: 2026-12-22
+
+  - id: hurll-correggio-1901
+    platform: internet_archive
+    title: "Correggio: a collection of fifteen pictures and a supposed portrait of the painter (Riverside Art Series)"
+    creator: "Hurll, Estelle May (1863-1924)"
+    date: "1901"
+    date_note: "mention « Copyright, 1901 » (vue 10) et métadonnée Internet Archive"
+    type: art_book
+    language: eng
+    url: "https://archive.org/details/correggiocollect00hurl"
+    djvu_url: "https://archive.org/download/correggiocollect00hurl/correggiocollect00hurl_djvu.xml"
+    evidence_url: "http://id.loc.gov/authorities/names/nr95022025"
+    text_license_or_status: public_domain
+    pd_status: yes
+    pd_basis: >-
+      E. M. Hurll, seule autrice : notice d'autorité de la Library of Congress nr95022025
+      (1863-1924), lue le 2026-12-22 par
+      https://id.loc.gov/authorities/names/suggest2?q=Hurll%2C%20Estelle ; morte depuis plus de
+      70 ans (CPI, art. L. 123-1). Limite : les textes et vers cités dans les chapitres restent ceux
+      de leurs auteurs, dont les dates n'ont pas été vérifiées une à une.
+    image_source: "planches imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        reproductions de 1901 de peintures de Corrège (mort en 1534) ; trois planches reproduisent
+        des aquarelles de P. Toschi d'après ses fresques (Paolo Toschi, 1788-1854 selon l'usage
+        courant, non lu sur notice). Reproduction fidèle d'une œuvre visuelle du domaine public :
+        aucun droit nouveau sauf création originale (directive (UE) 2019/790, art. 14). Crédits
+        lus à la table (vues 13-14) : Braun, Clement & Co., Fratelli Alinari, D. Anderson
+        (maisons), « Francis Ellis and W. Hayward, London » (noms de personnes, dates non lues ;
+        photographie d'un tableau). Publication de plus de 70 ans (œuvre collective ou anonyme,
+        CPI, art. L. 123-3). Limite : photographes non recherchés.
+      evidence_url: "https://archive.org/metadata/correggiocollect00hurl"
+      checked_at: 2026-12-22
+
+  - id: hurll-michelangelo-1900
+    platform: internet_archive
+    title: "Michelangelo: a collection of fifteen pictures and a portrait of the master (Riverside Art Series)"
+    creator: "Hurll, Estelle May (1863-1924)"
+    date: "1900"
+    date_note: "mention « Copyright, 1900 » (vue 8) ; métadonnée Internet Archive : 1901"
+    type: art_book
+    language: eng
+    url: "https://archive.org/details/michelangelocoll00hurl"
+    djvu_url: "https://archive.org/download/michelangelocoll00hurl/michelangelocoll00hurl_djvu.xml"
+    evidence_url: "http://id.loc.gov/authorities/names/nr95022025"
+    text_license_or_status: public_domain
+    pd_status: yes
+    pd_basis: >-
+      E. M. Hurll, seule autrice : notice d'autorité de la Library of Congress nr95022025
+      (1863-1924), lue le 2026-12-22 par
+      https://id.loc.gov/authorities/names/suggest2?q=Hurll%2C%20Estelle ; morte depuis plus de
+      70 ans (CPI, art. L. 123-1). Limite : les textes et vers cités dans les chapitres restent ceux
+      de leurs auteurs, dont les dates n'ont pas été vérifiées une à une.
+    image_source: "planches imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        photographies de sculptures et de fresques de Michel-Ange (mort en 1564) et d'un portrait
+        attribué à Bugiardini, publiées en 1900. Une photographie de sculpture peut être une œuvre
+        originale : l'art. 14 de la directive (UE) 2019/790 ne suffit pas ; base retenue, comme
+        pour hurll-greek-sculpture-1901 : durée des œuvres anonymes ou collectives, 70 ans après
+        publication (CPI, art. L. 123-3). Crédit lu à la table (vue 11) : Fratelli Alinari
+        (maison) pour toutes les planches sauf « Cupid », photographié d'après la statue du South
+        Kensington Museum, photographe non nommé (traité comme anonyme ; point à revoir). Limite :
+        opérateurs non recherchés.
+      evidence_url: "https://archive.org/metadata/michelangelocoll00hurl"
+      checked_at: 2026-12-22
+
+  - id: hurll-tuscan-sculpture-1902
+    platform: internet_archive
+    title: "Tuscan Sculpture of the Fifteenth Century: a collection of sixteen pictures (Riverside Art Series)"
+    creator: "Hurll, Estelle May (1863-1924)"
+    date: "1902"
+    date_note: "mention « Copyright, 1902 » (vue 10) et métadonnée Internet Archive"
+    type: art_book
+    language: eng
+    url: "https://archive.org/details/tuscansculptureo00hurl"
+    djvu_url: "https://archive.org/download/tuscansculptureo00hurl/tuscansculptureo00hurl_djvu.xml"
+    evidence_url: "http://id.loc.gov/authorities/names/nr95022025"
+    text_license_or_status: public_domain
+    pd_status: yes
+    pd_basis: >-
+      E. M. Hurll, seule autrice : notice d'autorité de la Library of Congress nr95022025
+      (1863-1924), lue le 2026-12-22 par
+      https://id.loc.gov/authorities/names/suggest2?q=Hurll%2C%20Estelle ; morte depuis plus de
+      70 ans (CPI, art. L. 123-1). Limite : les textes et vers cités dans les chapitres restent ceux
+      de leurs auteurs, dont les dates n'ont pas été vérifiées une à une.
+    image_source: "planches imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        photographies de sculptures du XVe siècle publiées en 1902. Une photographie de sculpture
+        peut être une œuvre originale : l'art. 14 de la directive (UE) 2019/790 ne suffit pas ;
+        base retenue, comme pour hurll-greek-sculpture-1901 : durée des œuvres anonymes ou
+        collectives, 70 ans après publication (CPI, art. L. 123-3). Crédit lu à la table (vue 13)
+        : Alinari (maison) pour toutes les planches sauf « Musical Angels », d'après une
+        photographie de « Nava » (nom isolé, maison ou personne non établie) : cette planche est
+        hors de la plage configurée et aucune décision `allow` ne la couvre. Limite : opérateurs
+        non recherchés.
+      evidence_url: "https://archive.org/metadata/tuscansculptureo00hurl"
+      checked_at: 2026-12-22

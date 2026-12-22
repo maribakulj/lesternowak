@@ -1,0 +1,38 @@
+# Estelle M. Hurll, Murillo (Riverside Art Series, 1900). Internet Archive (Brigham Young University).
+# Même disposition que hurll-rembrandt-1899. L'introduction n'est pas reliée.
+# Essai du 2026-12-22 : 16 images, 11 proposées, 5 unresolved (frontispice, planche en travers non
+# lue, « Jesus and John » et « St. Elizabeth » à sous-titre, chapitre XIV au titre en minuscules).
+id: hurll-murillo-1900
+source: internet_archive
+identifier: murillocollectio00hurl
+route: ia_djvu_chapters
+type: art_book
+language: eng
+rights_sheet: docs/sources/inventory/peinture_sculpture.yaml
+pages:
+  first: 29   # chapitre I
+  last: 122   # fin du chapitre XVI ; ensuite : vocabulaire
+entries:
+  catalogue: Hurll, Murillo, 1900
+segmentation:
+  footnote: '^[\^1*''] ?(In modern|Genesis|Compare|Revelation|See |Translated)'
+  extra_plate_pages: [10]   # frontispice
+  min_chars: 20
+
+# mêmes règles que Rembrandt, sans les noms propres au volume
+passage_triage:
+  - {name: noise_too_short, category: noise, max_letters: 4}
+  - {name: noise_symbols, category: noise, max_letter_share: 0.45}
+  - {name: footnote, category: reference, section: footnote}
+  - name: quotation
+    category: reference
+    pattern: '^\W{0,3}[“"‘]'
+  - name: visual_description
+    category: describes
+    pattern: "(?i)\\b(in (this|the|our) (picture|painting|drawing|portrait)|(the|our) (picture|illustration) (represents|shows|illustrates)|we (see|may see)|(his|her) (face|eyes|hands?|head) |(he|she) (wears|holds|stands|sits|kneels))\\b"
+  - name: biography
+    category: biography
+    pattern: '(?i)\b(Murillo (was born|married|died|removed|lived)|his (wife|marriage|childhood|boyhood)|16[1-8]\d)\b'
+  - name: judgment
+    category: comments
+    pattern: '(?i)\b(Murillo|artist|painter|master(piece)?|picture|painting|drawing|portrait|composition)\b'
