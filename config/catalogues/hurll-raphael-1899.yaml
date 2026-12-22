@@ -1,0 +1,38 @@
+# Estelle M. Hurll, Raphael (Riverside Art Series, 1899). Internet Archive (Brigham Young University).
+# Même disposition que hurll-rembrandt-1899. L'introduction n'est pas reliée.
+# ATTENTION, essai du 2026-12-22 : 5 chapitres sur 16 non détectés (numéro romain lu « n », « m »,
+# « vn ») ; la paire de la vue 27 contient des passages d'autres œuvres (30 sur 46). Ne pas exporter.
+id: hurll-raphael-1899
+source: internet_archive
+identifier: raphaelcollectio00hurl
+route: ia_djvu_chapters
+type: art_book
+language: eng
+rights_sheet: docs/sources/inventory/peinture_sculpture.yaml
+pages:
+  first: 25   # chapitre I
+  last: 116   # fin du chapitre XVI ; ensuite : vocabulaire
+entries:
+  catalogue: Hurll, Raphael, 1899
+segmentation:
+  footnote: '^[\^1*''] ?(Genesis|Luke|Acts of|Maccabees|.Come then|See )'
+  extra_plate_pages: [6]   # frontispice
+  min_chars: 20
+
+# mêmes règles que Rembrandt, sans les noms propres au volume
+passage_triage:
+  - {name: noise_too_short, category: noise, max_letters: 4}
+  - {name: noise_symbols, category: noise, max_letter_share: 0.45}
+  - {name: footnote, category: reference, section: footnote}
+  - name: quotation
+    category: reference
+    pattern: '^\W{0,3}[“"‘]'
+  - name: visual_description
+    category: describes
+    pattern: "(?i)\\b(in (this|the|our) (picture|painting|drawing|portrait|fresco)|(the|our) (picture|illustration) (represents|shows|illustrates)|we (see|may see)|(his|her) (face|eyes|hands?|head) |(he|she) (wears|holds|stands|sits|kneels))\\b"
+  - name: biography
+    category: biography
+    pattern: '(?i)\b(Raphael (was born|married|died|removed|lived)|his (wife|marriage|childhood|boyhood)|14[89]\d|150\d|151\d|1520)\b'
+  - name: judgment
+    category: comments
+    pattern: '(?i)\b(Raphael|artist|painter|master(piece)?|picture|painting|drawing|portrait|fresco|composition)\b'

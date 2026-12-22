@@ -1,0 +1,36 @@
+# Estelle M. Hurll, Van Dyck (Riverside Art Series, 1902). Internet Archive (Brigham Young University).
+# Même disposition que hurll-rembrandt-1899. L'introduction n'est pas reliée.
+id: hurll-van-dyck-1902
+source: internet_archive
+identifier: vandyckcollectio00hurl
+route: ia_djvu_chapters
+type: art_book
+language: eng
+rights_sheet: docs/sources/inventory/peinture_sculpture.yaml
+pages:
+  first: 25   # chapitre I
+  last: 114   # fin du chapitre XVI ; ensuite : vocabulaire
+entries:
+  catalogue: Hurll, Van Dyck, 1902
+segmentation:
+  footnote: '^[\^1*''] ?(St\. |From |A full|Proverbs|All the|The story|See |The date|Ephesians|That is|As we|The life|There was|This bill)'
+  extra_plate_pages: [6]   # frontispice
+  min_chars: 20
+
+# mêmes règles que Rembrandt, sans les noms propres au volume
+passage_triage:
+  - {name: noise_too_short, category: noise, max_letters: 4}
+  - {name: noise_symbols, category: noise, max_letter_share: 0.45}
+  - {name: footnote, category: reference, section: footnote}
+  - name: quotation
+    category: reference
+    pattern: '^\W{0,3}[“"‘]'
+  - name: visual_description
+    category: describes
+    pattern: "(?i)\\b(in (this|the|our) (picture|painting|drawing|portrait)|(the|our) (picture|illustration) (represents|shows|illustrates)|we (see|may see)|(his|her) (face|eyes|hands?|head) |(he|she) (wears|holds|stands|sits|kneels))\\b"
+  - name: biography
+    category: biography
+    pattern: '(?i)\b(Van Dyck (was born|married|died|removed|lived)|his (wife|marriage|childhood|boyhood)|159\d|16[0-4]\d)\b'
+  - name: judgment
+    category: comments
+    pattern: '(?i)\b(Van Dyck|artist|painter|master(piece)?|picture|painting|drawing|portrait|composition)\b'

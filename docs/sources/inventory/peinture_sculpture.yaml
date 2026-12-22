@@ -113,3 +113,212 @@ volumes:
         Limites : opérateurs de la maison non recherchés ; numérisation de Brigham Young University.
       evidence_url: "https://catalogue.bnf.fr/ark:/12148/cb12216340h"
       checked_at: 2026-12-22
+
+  - id: hurll-raphael-1899
+    platform: internet_archive
+    title: "Raphael: a collection of fifteen pictures and a portrait of the painter (Riverside Art Series)"
+    creator: "Hurll, Estelle May (1863-1924)"
+    date: "1899"
+    date_note: "mention « Copyright, 1899 » (vue 8) et métadonnée Internet Archive"
+    type: art_book
+    language: eng
+    url: "https://archive.org/details/raphaelcollectio00hurl"
+    djvu_url: "https://archive.org/download/raphaelcollectio00hurl/raphaelcollectio00hurl_djvu.xml"
+    evidence_url: "http://id.loc.gov/authorities/names/nr95022025"
+    text_license_or_status: public_domain
+    pd_status: yes
+    pd_basis: >-
+      E. M. Hurll, seule autrice : notice d'autorité de la Library of Congress nr95022025
+      (1863-1924), lue le 2026-12-22 par
+      https://id.loc.gov/authorities/names/suggest2?q=Hurll%2C%20Estelle ; morte depuis plus de
+      70 ans (CPI, art. L. 123-1). Limite : les textes et vers cités dans les chapitres restent ceux
+      de leurs auteurs, dont les dates n'ont pas été vérifiées une à une.
+    image_source: "planches imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        reproductions de 1899 de tableaux et de fresques de Raphaël (mort en 1520). Reproduction fidèle d'une œuvre visuelle du domaine public : aucun droit nouveau sauf
+        création originale (directive (UE) 2019/790, art. 14).
+        Crédits lus à la table (vues 11-12) : Fratelli Alinari, Braun, Clement & Co., Franz
+        Hanfstaengl, Giacomo Brogi (maisons) et « Thurston Thompson » pour les cartons III et IV
+        (personne, 1816-1868 selon l'usage courant, non lu sur notice ; photographie de 1868 au plus
+        tard si l'identification est juste). Publication de plus de 70 ans
+        (œuvre collective ou anonyme, CPI, art. L. 123-3). Limite : opérateurs des maisons non
+        recherchés.
+      evidence_url: "https://archive.org/metadata/raphaelcollectio00hurl"
+      checked_at: 2026-12-22
+
+  - id: hurll-titian-1901
+    platform: internet_archive
+    title: "Titian: a collection of fifteen pictures and a portrait of the painter (Riverside Art Series)"
+    creator: "Hurll, Estelle May (1863-1924)"
+    date: "1901"
+    date_note: "mention « Copyright, 1901 » (vue 10) et métadonnée Internet Archive"
+    type: art_book
+    language: eng
+    url: "https://archive.org/details/titiancollection00hurl"
+    djvu_url: "https://archive.org/download/titiancollection00hurl/titiancollection00hurl_djvu.xml"
+    evidence_url: "http://id.loc.gov/authorities/names/nr95022025"
+    text_license_or_status: public_domain
+    pd_status: yes
+    pd_basis: >-
+      E. M. Hurll, seule autrice : notice d'autorité de la Library of Congress nr95022025
+      (1863-1924), lue le 2026-12-22 par
+      https://id.loc.gov/authorities/names/suggest2?q=Hurll%2C%20Estelle ; morte depuis plus de
+      70 ans (CPI, art. L. 123-1). Limite : les textes et vers cités dans les chapitres restent ceux
+      de leurs auteurs, dont les dates n'ont pas été vérifiées une à une.
+    image_source: "planches imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        reproductions de 1901 de tableaux de Titien (mort en 1576). Reproduction fidèle d'une œuvre visuelle du domaine public : aucun droit nouveau sauf
+        création originale (directive (UE) 2019/790, art. 14). Crédits lus à la
+        table (vues 13-14) : Braun, Clement & Co., Franz Hanfstaengl, D. Anderson (maisons). Publication de plus de 70 ans
+        (œuvre collective ou anonyme, CPI, art. L. 123-3). Limite : opérateurs des maisons non
+        recherchés.
+      evidence_url: "https://archive.org/metadata/titiancollection00hurl"
+      checked_at: 2026-12-22
+
+  - id: hurll-van-dyck-1902
+    platform: internet_archive
+    title: "Van Dyck: a collection of fifteen pictures and a portrait of the painter (Riverside Art Series)"
+    creator: "Hurll, Estelle May (1863-1924)"
+    date: "1902"
+    date_note: "mention « Copyright, 1902 » (vue 8) et métadonnée Internet Archive"
+    type: art_book
+    language: eng
+    url: "https://archive.org/details/vandyckcollectio00hurl"
+    djvu_url: "https://archive.org/download/vandyckcollectio00hurl/vandyckcollectio00hurl_djvu.xml"
+    evidence_url: "http://id.loc.gov/authorities/names/nr95022025"
+    text_license_or_status: public_domain
+    pd_status: yes
+    pd_basis: >-
+      E. M. Hurll, seule autrice : notice d'autorité de la Library of Congress nr95022025
+      (1863-1924), lue le 2026-12-22 par
+      https://id.loc.gov/authorities/names/suggest2?q=Hurll%2C%20Estelle ; morte depuis plus de
+      70 ans (CPI, art. L. 123-1). Limite : les textes et vers cités dans les chapitres restent ceux
+      de leurs auteurs, dont les dates n'ont pas été vérifiées une à une.
+    image_source: "planches imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        reproductions de 1902 de tableaux de Van Dyck (mort en 1641) et d'une copie par Peter
+        Lely (mort en 1680). Reproduction fidèle d'une œuvre visuelle du domaine public : aucun droit nouveau sauf
+        création originale (directive (UE) 2019/790, art. 14). Crédits lus à la table (vues 11-12) : Braun, Clement & Co.,
+        Fratelli Alinari, Franz Hanfstaengl, D. Anderson (maisons) ; vue XII « from Photograph of the
+        original Painting », sans nom. Publication de plus de 70 ans
+        (œuvre collective ou anonyme, CPI, art. L. 123-3). Limite : opérateurs des maisons non
+        recherchés.
+      evidence_url: "https://archive.org/metadata/vandyckcollectio00hurl"
+      checked_at: 2026-12-22
+
+  - id: hurll-reynolds-1900
+    platform: internet_archive
+    title: "Sir Joshua Reynolds: a collection of fifteen pictures and a portrait of the painter (Riverside Art Series)"
+    creator: "Hurll, Estelle May (1863-1924)"
+    date: "1900"
+    date_note: "mention « Copyright, 1900 » (vue 8) et métadonnée Internet Archive"
+    type: art_book
+    language: eng
+    url: "https://archive.org/details/sirjoshuareynold00hurlrich"
+    djvu_url: "https://archive.org/download/sirjoshuareynold00hurlrich/sirjoshuareynold00hurlrich_djvu.xml"
+    evidence_url: "http://id.loc.gov/authorities/names/nr95022025"
+    text_license_or_status: public_domain
+    pd_status: yes
+    pd_basis: >-
+      E. M. Hurll, seule autrice : notice d'autorité de la Library of Congress nr95022025
+      (1863-1924), lue le 2026-12-22 par
+      https://id.loc.gov/authorities/names/suggest2?q=Hurll%2C%20Estelle ; morte depuis plus de
+      70 ans (CPI, art. L. 123-1). Limite : les textes et vers cités dans les chapitres restent ceux
+      de leurs auteurs, dont les dates n'ont pas été vérifiées une à une.
+    image_source: "planches imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        reproductions de 1900 d'œuvres de Joshua Reynolds (mort en 1792). Reproduction fidèle d'une œuvre visuelle du domaine public : aucun droit nouveau sauf
+        création originale (directive (UE) 2019/790, art. 14). Crédits lus à
+        la table (vues 11-12) : photographies Mansell, Franz Hanfstaengl, W. M. Spooner & Co., London
+        Autotype Co., Braun, Clement & Co. (maisons) ; gravures de S. W. Reynolds (1773-1835) et de
+        Bartolozzi (1727-1815), dates d'usage courant non lues sur notice. Publication de plus de 70 ans
+        (œuvre collective ou anonyme, CPI, art. L. 123-3). Limite : opérateurs des maisons non
+        recherchés.
+      evidence_url: "https://archive.org/metadata/sirjoshuareynold00hurlrich"
+      checked_at: 2026-12-22
+
+  - id: hurll-landseer-1901
+    platform: internet_archive
+    title: "Landseer: a collection of fifteen pictures and a portrait of the painter (Riverside Art Series)"
+    creator: "Hurll, Estelle May (1863-1924)"
+    date: "1901"
+    date_note: "mention « Copyright, 1901 » (vue 8, « Published November ») et métadonnée Internet Archive"
+    type: art_book
+    language: eng
+    url: "https://archive.org/details/landseercollecti00hurluoft"
+    djvu_url: "https://archive.org/download/landseercollecti00hurluoft/landseercollecti00hurluoft_djvu.xml"
+    evidence_url: "http://id.loc.gov/authorities/names/nr95022025"
+    text_license_or_status: public_domain
+    pd_status: yes
+    pd_basis: >-
+      E. M. Hurll, seule autrice : notice d'autorité de la Library of Congress nr95022025
+      (1863-1924), lue le 2026-12-22 par
+      https://id.loc.gov/authorities/names/suggest2?q=Hurll%2C%20Estelle ; morte depuis plus de
+      70 ans (CPI, art. L. 123-1). Limite : les textes et vers cités dans les chapitres restent ceux
+      de leurs auteurs, dont les dates n'ont pas été vérifiées une à une.
+    image_source: "planches imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        reproductions de 1901 d'œuvres d'Edwin Landseer (1802-1873), dont la sculpture d'un lion
+        du monument à Nelson (1868). Reproduction fidèle d'une œuvre visuelle du domaine public : aucun droit nouveau sauf
+        création originale (directive (UE) 2019/790, art. 14). Crédits lus à la table (vues 11-12) : Franz Hanfstaengl
+        (maison) ou « Photograph of the original Painting » sans nom ; gravure de Thomas Landseer
+        (1795-1880, usage courant) ; frontispice « From an Engraving by Frank Cousins » : notice
+        Library of Congress no98017699, Cousins, Frank, 1851-1925 (identification par le seul nom,
+        non certaine). Pour la photographie du lion (3D), la base est la durée des œuvres anonymes
+        ou collectives. Publication de plus de 70 ans
+        (œuvre collective ou anonyme, CPI, art. L. 123-3). Limite : opérateurs des maisons non
+        recherchés.
+      evidence_url: "https://id.loc.gov/authorities/names/no98017699"
+      checked_at: 2026-12-22
+
+  - id: hurll-greek-sculpture-1901
+    platform: internet_archive
+    title: "Greek sculpture: a collection of sixteen pictures of Greek marbles (Riverside Art Series)"
+    creator: "Hurll, Estelle May (1863-1924)"
+    date: "1901"
+    date_note: "préface datée de janvier 1901 (vue 11) et métadonnée Internet Archive"
+    type: art_book
+    language: eng
+    url: "https://archive.org/details/greeksculptureco00hurl"
+    djvu_url: "https://archive.org/download/greeksculptureco00hurl/greeksculptureco00hurl_djvu.xml"
+    evidence_url: "http://id.loc.gov/authorities/names/nr95022025"
+    text_license_or_status: public_domain
+    pd_status: yes
+    pd_basis: >-
+      E. M. Hurll, seule autrice : notice d'autorité de la Library of Congress nr95022025
+      (1863-1924), lue le 2026-12-22 par
+      https://id.loc.gov/authorities/names/suggest2?q=Hurll%2C%20Estelle ; morte depuis plus de
+      70 ans (CPI, art. L. 123-1). Limite : les textes et vers cités dans les chapitres restent ceux
+      de leurs auteurs, dont les dates n'ont pas été vérifiées une à une.
+    image_source: "planches imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        photographies de sculptures antiques publiées en 1901. Une photographie de sculpture peut
+        être une œuvre originale (éclairage, angle) : l'art. 14 de la directive (UE) 2019/790 ne
+        suffit pas ; base retenue, comme pour Hill 1909 : durée des œuvres anonymes, pseudonymes ou
+        collectives, 70 ans après publication (CPI, art. L. 123-3). Crédits lus à la table (vues
+        13-14) : Fratelli Alinari, D. Anderson, London Stereoscopic Co., English Photographic Co.
+        (Athènes), Neurdein Frères (maisons) ; frontispice (Périclès) sans nom de photographe ;
+        Discobole : épreuve « loaned by Edward Robinson, from the only negative known to exist »,
+        prêteur nommé, photographe non nommé (traité comme anonyme ; point à revoir). La voie
+        chapitres ne sait pas restreindre une planche seule. Limite : photographes individuels non
+        recherchés maison par maison.
+      evidence_url: "https://archive.org/metadata/greeksculptureco00hurl"
+      checked_at: 2026-12-22
