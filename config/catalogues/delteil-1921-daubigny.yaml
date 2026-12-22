@@ -1,0 +1,85 @@
+# Delteil, Le peintre-graveur illustré, t. 13 : Charles-François Daubigny (Paris, 1921) : copie Internet Archive
+# (djvu.xml). Passage à l'échelle : copie de la configuration Corot, code et motifs inchangés ;
+# seules les métadonnées, les bornes de pages et de numéros changent. Les commentaires des motifs
+# sont ceux de Degas, non ajustés.
+# Bornes : l'appendice des pièces douteuses (vues 211-218, numérotation reprise) est exclu.
+id: delteil-1921-daubigny
+source: internet_archive
+identifier: lepeintregraveur13deltuoft
+route: ia_djvu_numbered
+type: print_catalogue
+language: fre
+rights_sheet: docs/sources/inventory/gravure.yaml
+referential: null
+pages:
+  first: 21
+  last: 209
+entries:
+  catalogue: Delteil
+  artist_token: Daubigny
+  artist_heading: Charles-François DAUBIGNY
+segmentation:
+  header_inline: '^[^\w\n]{0,3}(?:[A-Za-z]{1,2}[^\w\s]{0,2}\s?)?(?P<num>\d{1,3})(?:\s?-\s?(?P<num2>\d{1,3}))?(?:[\s-]?(?P<sfx>[A-Z]))?\s?[.,:!;|/]*\s*[—–\-~^¥''_=]{1,3}\s*(?P<title>\S.*)$'
+  header_number_only: '^[^\w\n]{0,3}(?:[A-Za-z]{1,2}[^\w\s]{0,2}\s?)?(?P<num>\d{1,3})(?:[\s-]?(?P<sfx>[A-Z]))?\s?[.,]?\s*$'
+  # « Ie / IIe SECTION » et « PIÈCE DOUTEUSE » (intertitre avant le n° 66) : ferment la notice
+  section_break: '^\S{1,5}\s*SECTION\s*$|^PI[EÈ]CE DOUTEUSE\s*$'
+  state_start: '^\S{0,4}\s*[EÉ]tat\b|^\S{1,4}\s*[—–_-]\s+\S|^[—–_-]\s+\S'
+  sales_start: '^VENTES?\b'
+  # dimensions, date entre parenthèses, suite d'un titre en capitales (« DES ANCIENS ÉLÈVES… »)
+  header_line: 'mil+[il]+m|^\(|^[A-ZÀ-Þ][A-ZÀ-Þ .’''-]{8,}$'
+  max_gap: 6
+  first_number: 1
+  last_number: 150   # dernier numéro lu dans le volume (bornes retenues)
+  min_chars: 20   # « Eau-forte. Fort rare. » est parfois le seul texte d'une notice
+  min_letter_share: 0.55
+  short_block: 19   # sous min_chars : une courte mention de collection n'est pas un en-tête
+
+# Tri des passages (lot I2) : mêmes principes que le t. 2, formules propres à ce volume.
+passage_triage:
+  - name: sales_heading
+    category: provenance_sale
+    pattern: '^\W{0,3}VENTES?\b|\b[Vv]ente (anonyme|du)\b|\bEdgar Degas \(19[1Il]'
+  - name: reproduced_state_caption
+    category: reference
+    pattern: '^\S{0,4}\s*[EÉ]tat\s*[.,■]*$'
+  - {name: noise_too_short, category: noise, max_letters: 11}
+  - {name: noise_symbols, category: noise, max_letter_share: 0.6}
+  - name: state_section
+    category: states
+    section: state
+  - name: state_marker
+    category: states
+    pattern: '^\W{0,4}[EÉ]tat\b|^\S{0,4}\s*[EÉI]tat\b|^\S{0,3}[\d''"*°»«=■]\S{0,3}\s*[—–_~-]\s|^[—–_-]+\s|^(Avec|Avant|Encore)\b'
+  - name: state_wording
+    category: states
+    pattern: '(?i)\bétats? (précédents?|suivants?)\b|\bnouveaux? travaux\b|\bgrain d''aquatinte\b|\bnouvel état\b|\b[EÉ]tat reproduit\b|\btailles (verticales|obliques|horizontales)\b'
+    unless: 'reproduite? (dans|en|par)\b|Cette pièce'
+  - name: dimensions_line
+    category: reference
+    pattern: '^\([HL]\. .{0,60}mil'
+  - name: publication_or_cross_reference
+    category: reference
+    pattern: '(?i)\breprodu(ite?|ction)s?\b|fac-\s?similé|\bvoir le n|\bun report\b'
+    unless: '(?i)\bdessin préparatoire\b'
+  - name: preparatory_or_variant_work
+    category: comments
+    pattern: '(?i)\bdessins?\b|\bétudes?\b.{0,40}(figure|sens inverse|composition)|\bvariante\b|\bpeinture de\b|au pastel'
+  - name: plate_history
+    category: comments
+    pattern: '(?i)\bdestinée? à\b|\bcontée? par\b|\bdevant le tableau\b|\bgravée? (chez|à|directement)\b|\bexécutée? (à|par)\b|à l''occasion|à l''instigation|\bcopie en contre-partie\b|\bfiançailles\b|considérée comme douteuse'
+  - name: sitter_biography
+    category: comments
+    pattern: '(?i)\b(était|est) née? (à|le)\b|\bfrère cadet\b|\ba exposé aux salons\b|\bexcellente musicienne\b|\bélève de\b'
+  - name: print_run
+    category: provenance_sale
+    pattern: '(?i)\b(tirée?|tirage)\b.{0,30}(épreuves|exemplaires|petit nombre|peu)|\bà cent e.xemplaires|\bfort rare\b|\btrès rare\b|\btoute rareté|\brarissime\b'
+  - name: collections
+    category: provenance_sale
+    pattern: '(?i)\bcollec-?\s?tions?\b|\bbibliothèque (nationale|publique|de)|\bmus[eé]e\b|\bMM\.|\bépreuve de\b|\bposs[eè]de|\bappartient\b'
+  - name: aesthetic_judgment
+    category: comments
+    pattern: '(?i)remarquable|\bbelle (eau-forte|planche|pièce|estampe)|délicates? (œuvres?|pièces?)|\bexquis|\bdélicieu|\bcharm'
+  - name: visible_scene
+    category: describes
+    pattern: '(?i)\bon (voit|aperçoit|remarque)\b|\breprésent(e|ant)\b|à (gauche|droite),? (les|le|la|un|une)\b|au (premier|second) plan'
+    unless: '(?i)\bétats?\b|\blettre\b|\bépreuve|\bcuivre\b|travaux'

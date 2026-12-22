@@ -291,3 +291,262 @@ volumes:
         (docs/sources/rights/delteil-meryon-aic.md).
       evidence_url: "https://archive.org/metadata/gri_33125013895830"
       checked_at: 2026-12-22
+  - id: delteil-1921-leheutre
+    platform: internet_archive
+    title: "Le peintre-graveur illustré (XIXe et XXe siècles), t. 12 : Gustave Leheutre"
+    creator: "Delteil, Loÿs (1869-1927)"
+    date: "1921"
+    date_note: "page de titre (vue 9, image lue) : 1921"
+    type: print_catalogue
+    language: fre
+    url: "https://archive.org/details/lepeintregraveur12delt"
+    djvu_url: "https://archive.org/download/lepeintregraveur12delt/lepeintregraveur12delt_djvu.xml"
+    evidence_url: "https://archive.org/metadata/lepeintregraveur12delt"
+    text_license_or_status: public_domain_by_author_death
+    pd_status: yes
+    pd_basis: >-
+      décès de Loÿs Delteil le 9 novembre 1927 (notice d'autorité BnF
+      https://catalogue.bnf.fr/ark:/12148/cb12874648w) : plus de 70 ans révolus au 1er janvier
+      2026. La décision vient des dates de décès, pas des indications d'Internet Archive. Les
+      passages de Fromentin (†1876) de la 3e section sont hors des bornes. Le volume peut citer
+      de courts extraits d'autres auteurs, non recensés ici. Ce n'est pas un avis juridique.
+    image_source: "reproductions imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        reproductions, imprimées dans le volume de 1921, d'estampes de Gustave Leheutre (†1932,
+        notice d'autorité https://id.loc.gov/authorities/names/no2009117447) ; texte et choix
+        des planches de Delteil (†1927) ; photograveur non recherché page par page ;
+        reproduction fidèle d'une œuvre du domaine public, non protégée sauf création originale
+        (directive (UE) 2019/790, art. 14 ; CPI, art. L. 112-2-1). Ce n'est pas un avis
+        juridique (docs/sources/rights/delteil-meryon-aic.md).
+      evidence_url: "https://archive.org/metadata/lepeintregraveur12delt"
+      checked_at: 2026-12-22
+  - id: delteil-1921-daubigny
+    platform: internet_archive
+    title: "Le peintre-graveur illustré (XIXe et XXe siècles), t. 13 : Charles-François Daubigny"
+    creator: "Delteil, Loÿs (1869-1927)"
+    date: "1921"
+    date_note: "page de titre (vue 9, image lue) : 1921"
+    type: print_catalogue
+    language: fre
+    url: "https://archive.org/details/lepeintregraveur13deltuoft"
+    djvu_url: "https://archive.org/download/lepeintregraveur13deltuoft/lepeintregraveur13deltuoft_djvu.xml"
+    evidence_url: "https://archive.org/metadata/lepeintregraveur13deltuoft"
+    text_license_or_status: public_domain_by_author_death
+    pd_status: yes
+    pd_basis: >-
+      décès de Loÿs Delteil le 9 novembre 1927 (notice d'autorité BnF
+      https://catalogue.bnf.fr/ark:/12148/cb12874648w) : plus de 70 ans révolus au 1er janvier
+      2026. La décision vient des dates de décès, pas des indications d'Internet Archive. Le
+      volume peut citer de courts extraits d'autres auteurs, non recensés ici. Ce n'est pas un
+      avis juridique.
+    image_source: "reproductions imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        reproductions, imprimées dans le volume de 1921, d'estampes de Charles-François Daubigny
+        (†1878, notice d'autorité https://id.loc.gov/authorities/names/n50037946) ; texte et
+        choix des planches de Delteil (†1927) ; photograveur non recherché page par page ;
+        reproduction fidèle d'une œuvre du domaine public, non protégée sauf création originale
+        (directive (UE) 2019/790, art. 14 ; CPI, art. L. 112-2-1). Ce n'est pas un avis
+        juridique (docs/sources/rights/delteil-meryon-aic.md).
+      evidence_url: "https://archive.org/metadata/lepeintregraveur13deltuoft"
+      checked_at: 2026-12-22
+  - id: delteil-1923-raffaelli
+    platform: internet_archive
+    title: "Le peintre-graveur illustré (XIXe et XXe siècles), t. 16 : Jean-François Raffaëlli"
+    creator: "Delteil, Loÿs (1869-1927)"
+    date: "1923"
+    date_note: "page de titre (vue 13) : 1923"
+    type: print_catalogue
+    language: fre
+    url: "https://archive.org/details/gri_33125007981828"
+    djvu_url: "https://archive.org/download/gri_33125007981828/gri_33125007981828_djvu.xml"
+    evidence_url: "https://archive.org/metadata/gri_33125007981828"
+    text_license_or_status: public_domain_by_author_death
+    pd_status: yes
+    pd_basis: >-
+      décès de Loÿs Delteil le 9 novembre 1927 (notice d'autorité BnF
+      https://catalogue.bnf.fr/ark:/12148/cb12874648w) : plus de 70 ans révolus au 1er janvier
+      2026. La décision vient des dates de décès, pas des indications d'Internet Archive. La
+      préface de Gustave Geffroy (1855-1926, notice
+      https://id.loc.gov/authorities/names/n82257004) précède les bornes. Le volume peut citer
+      de courts extraits d'autres auteurs, non recensés ici. Ce n'est pas un avis juridique.
+    image_source: "reproductions imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        reproductions, imprimées dans le volume de 1923, d'estampes de Jean-François Raffaëlli
+        (†1924, notice d'autorité https://id.loc.gov/authorities/names/n83301328) ; texte et
+        choix des planches de Delteil (†1927) ; photograveur non recherché page par page ;
+        reproduction fidèle d'une œuvre du domaine public, non protégée sauf création originale
+        (directive (UE) 2019/790, art. 14 ; CPI, art. L. 112-2-1). Ce n'est pas un avis
+        juridique (docs/sources/rights/delteil-meryon-aic.md).
+      evidence_url: "https://archive.org/metadata/gri_33125007981828"
+      checked_at: 2026-12-22
+  - id: delteil-1924-gericault
+    platform: internet_archive
+    title: "Le peintre-graveur illustré (XIXe et XXe siècles), t. 18 : Théodore Géricault"
+    creator: "Delteil, Loÿs (1869-1927)"
+    date: "1924"
+    date_note: "page de titre (vue 11, image lue) : 1924 ; la page de titre porte « tome dix-septième », Internet Archive « v.18 »"
+    type: print_catalogue
+    language: fre
+    url: "https://archive.org/details/gri_33125005992975"
+    djvu_url: "https://archive.org/download/gri_33125005992975/gri_33125005992975_djvu.xml"
+    evidence_url: "https://archive.org/metadata/gri_33125005992975"
+    text_license_or_status: public_domain_by_author_death
+    pd_status: yes
+    pd_basis: >-
+      décès de Loÿs Delteil le 9 novembre 1927 (notice d'autorité BnF
+      https://catalogue.bnf.fr/ark:/12148/cb12874648w) : plus de 70 ans révolus au 1er janvier
+      2026. La décision vient des dates de décès, pas des indications d'Internet Archive. Le
+      volume peut citer de courts extraits d'autres auteurs, non recensés ici. Ce n'est pas un
+      avis juridique.
+    image_source: "reproductions imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        reproductions, imprimées dans le volume de 1924, d'estampes de Théodore Géricault
+        (†1824, notice d'autorité https://id.loc.gov/authorities/names/n50016306) ; texte et
+        choix des planches de Delteil (†1927) ; photograveur non recherché page par page ;
+        reproduction fidèle d'une œuvre du domaine public, non protégée sauf création originale
+        (directive (UE) 2019/790, art. 14 ; CPI, art. L. 112-2-1). Ce n'est pas un avis
+        juridique (docs/sources/rights/delteil-meryon-aic.md).
+      evidence_url: "https://archive.org/metadata/gri_33125005992975"
+      checked_at: 2026-12-22
+  - id: delteil-1925-leys
+    platform: internet_archive
+    title: "Le peintre-graveur illustré (XIXe et XXe siècles), t. 19 : Henri Leys"
+    creator: "Delteil, Loÿs (1869-1927)"
+    date: "1925"
+    date_note: "page de titre (vue 11) : 1925"
+    type: print_catalogue
+    language: fre
+    url: "https://archive.org/details/gri_33125013895897"
+    djvu_url: "https://archive.org/download/gri_33125013895897/gri_33125013895897_djvu.xml"
+    evidence_url: "https://archive.org/metadata/gri_33125013895897"
+    text_license_or_status: public_domain_by_author_death
+    pd_status: yes
+    pd_basis: >-
+      décès de Loÿs Delteil le 9 novembre 1927 (notice d'autorité BnF
+      https://catalogue.bnf.fr/ark:/12148/cb12874648w) : plus de 70 ans révolus au 1er janvier
+      2026. La décision vient des dates de décès, pas des indications d'Internet Archive. Le
+      volume peut citer de courts extraits d'autres auteurs, non recensés ici. Ce n'est pas un
+      avis juridique.
+    image_source: "reproductions imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        reproductions, imprimées dans le volume de 1925, d'estampes de Henri Leys (†1869, notice
+        d'autorité https://id.loc.gov/authorities/names/nr93013533) ; texte et choix des
+        planches de Delteil (†1927) ; photograveur non recherché page par page ; reproduction
+        fidèle d'une œuvre du domaine public, non protégée sauf création originale (directive
+        (UE) 2019/790, art. 14 ; CPI, art. L. 112-2-1). Ce n'est pas un avis juridique
+        (docs/sources/rights/delteil-meryon-aic.md).
+      evidence_url: "https://archive.org/metadata/gri_33125013895897"
+      checked_at: 2026-12-22
+  - id: delteil-1925-braekeleer
+    platform: internet_archive
+    title: "Le peintre-graveur illustré (XIXe et XXe siècles), t. 19 : Henri De Braekeleer"
+    creator: "Delteil, Loÿs (1869-1927)"
+    date: "1925"
+    date_note: "page de titre (vue 11) : 1925"
+    type: print_catalogue
+    language: fre
+    url: "https://archive.org/details/gri_33125013895897"
+    djvu_url: "https://archive.org/download/gri_33125013895897/gri_33125013895897_djvu.xml"
+    evidence_url: "https://archive.org/metadata/gri_33125013895897"
+    text_license_or_status: public_domain_by_author_death
+    pd_status: yes
+    pd_basis: >-
+      décès de Loÿs Delteil le 9 novembre 1927 (notice d'autorité BnF
+      https://catalogue.bnf.fr/ark:/12148/cb12874648w) : plus de 70 ans révolus au 1er janvier
+      2026. La décision vient des dates de décès, pas des indications d'Internet Archive. Le
+      volume peut citer de courts extraits d'autres auteurs, non recensés ici. Ce n'est pas un
+      avis juridique.
+    image_source: "reproductions imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        reproductions, imprimées dans le volume de 1925, d'estampes de Henri De Braekeleer
+        (†1888, notice d'autorité https://id.loc.gov/authorities/names/nr93011647) ; texte et
+        choix des planches de Delteil (†1927) ; photograveur non recherché page par page ;
+        reproduction fidèle d'une œuvre du domaine public, non protégée sauf création originale
+        (directive (UE) 2019/790, art. 14 ; CPI, art. L. 112-2-1). Ce n'est pas un avis
+        juridique (docs/sources/rights/delteil-meryon-aic.md).
+      evidence_url: "https://archive.org/metadata/gri_33125013895897"
+      checked_at: 2026-12-22
+  - id: delteil-1925-ensor
+    platform: internet_archive
+    title: "Le peintre-graveur illustré (XIXe et XXe siècles), t. 19 : James Ensor"
+    creator: "Delteil, Loÿs (1869-1927)"
+    date: "1925"
+    date_note: "page de titre (vue 11) : 1925"
+    type: print_catalogue
+    language: fre
+    url: "https://archive.org/details/gri_33125013895897"
+    djvu_url: "https://archive.org/download/gri_33125013895897/gri_33125013895897_djvu.xml"
+    evidence_url: "https://archive.org/metadata/gri_33125013895897"
+    text_license_or_status: public_domain_by_author_death
+    pd_status: yes
+    pd_basis: >-
+      décès de Loÿs Delteil le 9 novembre 1927 (notice d'autorité BnF
+      https://catalogue.bnf.fr/ark:/12148/cb12874648w) : plus de 70 ans révolus au 1er janvier
+      2026. La décision vient des dates de décès, pas des indications d'Internet Archive. Le
+      texte cité de J.-E. Sonderegger dans l'introduction (dates non établies) est hors des
+      bornes. Le volume peut citer de courts extraits d'autres auteurs, non recensés ici. Ce
+      n'est pas un avis juridique.
+    image_source: "reproductions imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        reproductions, imprimées dans le volume de 1925, d'estampes de James Ensor (†1949,
+        notice d'autorité https://id.loc.gov/authorities/names/n50082924) ; texte et choix des
+        planches de Delteil (†1927) ; photograveur non recherché page par page ; reproduction
+        fidèle d'une œuvre du domaine public, non protégée sauf création originale (directive
+        (UE) 2019/790, art. 14 ; CPI, art. L. 112-2-1). Ce n'est pas un avis juridique
+        (docs/sources/rights/delteil-meryon-aic.md).
+      evidence_url: "https://archive.org/metadata/gri_33125013895897"
+      checked_at: 2026-12-22
+  - id: delteil-1926-besnard
+    platform: internet_archive
+    title: "Le peintre-graveur illustré (XIXe et XXe siècles), t. 30 : Albert Besnard"
+    creator: "Godefroy, Louis (1885-1934) ; collection dirigée par Delteil, Loÿs (1869-1927)"
+    date: "1926"
+    date_note: "page de titre (vue 11, image lue) : 1926"
+    type: print_catalogue
+    language: fre
+    url: "https://archive.org/details/gri_33125005993783"
+    djvu_url: "https://archive.org/download/gri_33125005993783/gri_33125005993783_djvu.xml"
+    evidence_url: "https://archive.org/metadata/gri_33125005993783"
+    text_license_or_status: public_domain_by_author_death
+    pd_status: yes
+    pd_basis: >-
+      décès de Loÿs Delteil le 9 novembre 1927 (notice d'autorité BnF
+      https://catalogue.bnf.fr/ark:/12148/cb12874648w) et de Louis Godefroy, auteur du
+      catalogue, en 1934 (notice d'autorité BnF https://catalogue.bnf.fr/ark:/12148/cb128336464)
+      : plus de 70 ans révolus au 1er janvier 2026. La décision vient des dates de décès, pas
+      des indications d'Internet Archive. Le volume peut citer de courts extraits d'autres
+      auteurs, non recensés ici. Ce n'est pas un avis juridique.
+    image_source: "reproductions imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        reproductions, imprimées dans le volume de 1926, d'estampes de Albert Besnard (†1934,
+        notice d'autorité https://id.loc.gov/authorities/names/nr97017896) ; texte et choix des
+        planches de Godefroy (†1934) ; photograveur non recherché page par page ; reproduction
+        fidèle d'une œuvre du domaine public, non protégée sauf création originale (directive
+        (UE) 2019/790, art. 14 ; CPI, art. L. 112-2-1). Ce n'est pas un avis juridique
+        (docs/sources/rights/delteil-meryon-aic.md).
+      evidence_url: "https://archive.org/metadata/gri_33125005993783"
+      checked_at: 2026-12-22
