@@ -14,9 +14,24 @@ ces pages). Ce n'est pas un avis juridique ; la décision par action est portée
 - Décision : Delteil † 1927 (> 70 ans révolus au 1er janvier 2026), œuvre à un seul auteur nommé :
   texte en domaine public (`pd = yes`, règle 1 de `README.md`). **Limite** : la date de décès vient du
   champ Internet Archive, non recoupée avec une autorité (Wikidata/IdRef non interrogés dans ce lot) ;
-  confiance `medium`. Les reproductions d'estampes insérées dans le volume ne sont pas utilisées.
+  confiance `medium`. Les reproductions d'estampes insérées dans le volume relèvent de la
+  section suivante (lot I1).
 - Sujet : Charles Meryon † 1868 : ses estampes sont en domaine public (information de la fiche AIC
   `is_public_domain` ; décès non recoupé ici avec une autorité).
+
+## Images : reproductions imprimées dans le volume (lot I1, 2026-12-22)
+
+- Objet : les reproductions découpées dans les pages numérisées (`ImagePair`), distinctes des images AIC.
+- Décision : `allow` par action image (affichage, publication, redistribution, TDM, LLM distant,
+  entraînement), portée par le bloc `book_images` de `docs/sources/inventory/gravure.yaml` ; sans ce bloc,
+  `unknown`. Base : volume de 1907, estampes de Meryon † 1868, Bracquemond † 1914 (17-A), Delteil † 1927,
+  aucun photograveur nommé. Le scan vient de la Boston Public Library (Internet Archive), sans mention de
+  licence.
+- Appui supplémentaire : directive (UE) 2019/790, art. 14 (CPI, art. L. 112-2-1 depuis 2021) : la
+  reproduction fidèle d'une œuvre d'art visuel tombée dans le domaine public n'est pas protégée, sauf
+  création originale. Décision relue par l'agent principal le 2026-12-22 ; le porteur peut la revenir.
+- Limites : dates de décès non recoupées avec une autorité ; l'auteur de chaque modèle copié dans les
+  portraits n'est pas vérifié un à un ; ce n'est pas un avis juridique.
 
 ## API et images de l'Art Institute of Chicago (AIC)
 

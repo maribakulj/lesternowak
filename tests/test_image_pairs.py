@@ -1,0 +1,142 @@
+"""Lot I1 : découpe des reproductions, rattachement, paires (hors ligne).
+
+Toutes les images sont synthétiques (dessinées ici avec Pillow) ; le djvu.xml est construit à la
+volée par la fixture de `test_ia_numbered`. Aucune page réelle, aucun accès réseau.
+"""
+
+import json
+import random
+from datetime import UTC, datetime
+
+from PIL import Image, ImageDraw
+
+from lesternowak import export, image_pairs
+from lesternowak import ia_djvu as ia
+from lesternowak import ia_numbered as nb
+from lesternowak.models import Decision, ImagePair, LinkStatus
+from lesternowak.page_images import NoticeAnchor, attribute, detect_regions
+from test_ia_numbered import META, ROOT, cfg, djvu_xml
+
+W, H = 700, 1000
+
+
+def page(*plates, dashes=()):
+    """Page claire ; `plates` : boîtes en pixels hachurées ; `dashes` : fausses lignes de texte."""
+    rng = random.Random(1)
+    im = Image.new("L", (W, H), 235)
+    d = ImageDraw.Draw(im)
+    for x0, y0, x1, y1 in plates:
+        for y in range(y0, y1, 3):
+            d.line([(x0, y), (x1, y + rng.randint(-1, 1))], fill=40, width=2)
+    for x0, y0, x1, y1 in dashes:
+        for x in range(x0, x1, 9):
+            d.rectangle([x, y0, x + 6, y1], fill=40)
+    return im.convert("RGB")
+
+
+def box(x0, y0, x1, y1):
+    return (x0 / W, y0 / H, x1 / W, y1 / H)
+
+
+def kept(regions):
+    return [r for r in regions if not r.rejected]
+
+
+def close(a, b):
+    return all(abs(x - y) < 0.02 for x, y in zip(a, b, strict=True))
+
+
+# --- détection -----------------------------------------------------------------------------------
+
+
+def test_one_image_and_ocr_text_erased():
+    text = (100, 700, 600, 714)
+    im = page((150, 200, 550, 500), dashes=[text])
+    found = kept(detect_regions(im, [("Premier essai de Meryon", box(*text))]))
+    assert len(found) == 1 and close(found[0].bbox, box(150, 200, 550, 500))
+
+
+def test_two_images_side_by_side_and_stacked_on_paper():
+    side = kept(detect_regions(page((60, 200, 330, 500), (370, 200, 640, 500)), []))
+    assert len(side) == 2 and side[0].bbox[2] < side[1].bbox[0]
+    stacked = kept(detect_regions(page((100, 100, 600, 350), (100, 370, 600, 620)), []))
+    assert len(stacked) == 2  # séparées par du papier seul : jamais recollées
+
+
+def test_no_image():
+    lines = [(100, y, 600, y + 12) for y in range(100, 800, 40)]
+    im = page(dashes=lines)
+    ocr = [("Texte ordinaire de la notice", box(*b)) for b in lines]
+    assert kept(detect_regions(im, ocr)) == [] and kept(detect_regions(page(), [])) == []
+
+
+def test_wide_unread_text_line_is_rejected():
+    regions = detect_regions(page(dashes=[(80, 400, 620, 425)]), [])
+    assert [r.rejected for r in regions] == ["text_like"]
+
+
+def test_image_split_by_its_own_writing_is_merged():
+    line = (200, 402, 500, 414)
+    im = page((200, 200, 500, 398), (200, 418, 500, 600), dashes=[line])
+    found = kept(detect_regions(im, [("Vers ecrits dans la planche", box(*line))]))
+    assert len(found) == 1 and close(found[0].bbox, box(200, 200, 500, 600))
+
+
+# --- rattachement --------------------------------------------------------------------------------
+
+ANCHORS = [NoticeAnchor("a", 1, 0.1, 3), NoticeAnchor("b", 3, 0.6, 3)]
+
+
+def test_attribution_header_continuation_and_unresolved():
+    assert attribute(1, (0.2, 0.2, 0.8, 0.5), ANCHORS).key == "a"
+    assert attribute(3, (0.2, 0.7, 0.8, 0.9), ANCHORS).key == "b"
+    cont = attribute(2, (0.2, 0.2, 0.8, 0.5), ANCHORS)
+    assert (cont.key, cont.rule) == ("a", "continuation")  # notice commencée page précédente
+    amb = attribute(3, (0.2, 0.1, 0.8, 0.4), ANCHORS)  # deux notices, aucun en-tête au-dessus
+    assert amb.key is None and amb.candidates == ("a", "b") and amb.rule == "unresolved"
+    assert attribute(9, (0.2, 0.2, 0.8, 0.5), ANCHORS).key is None  # hors de toute notice
+
+
+def test_book_image_rights_unknown_without_inventory_block():
+    now = datetime.now(UTC)
+    assert {r.decision for r in image_pairs.book_image_rights({}, now)} == {Decision.unknown}
+    block = {"book_images": {"pd_status": True, "pd_basis": "1907", "evidence_url": "u"}}
+    assert {r.decision for r in image_pairs.book_image_rights(block, now)} == {Decision.allow}
+
+
+# --- bout en bout --------------------------------------------------------------------------------
+
+
+def test_build_pairs_end_to_end(tmp_path):
+    text = "Texte de commentaire assez long pour devenir un passage de la notice courante."
+    pages = [
+        [["31. — LE PONT"], [text]],
+        [[text + " Suite de la notice."]],
+    ]
+    body = djvu_xml(pages)
+
+    def opener(url, headers):
+        return 200, {}, body if url.endswith("_djvu.xml") else json.dumps(META).encode()
+
+    c = cfg()
+    c.first_page, c.last_page, c.first_number = 1, 2, 31
+    client = ia.IAClient(tmp_path / "cache", opener=opener, sleep=lambda s: None)
+    out = tmp_path / "slice"
+    nb.build_numbered_volume(c, client, out, root=ROOT)
+    cache = tmp_path / "cache" / c.identifier / "pages"
+    cache.mkdir(parents=True)
+    page((150, 300, 550, 600)).save(cache / "f1.jpg")
+    page((60, 300, 330, 600), (370, 300, 640, 600)).save(cache / "f2.jpg")
+
+    rep = image_pairs.build_pairs(c, client, out, root=ROOT)
+    assert (rep["notices"], rep["notices_with_image"], rep["images"]) == (1, 1, 3)
+    pairs = export.read_jsonl(out / "pairs.jsonl", ImagePair)
+    assert {p.status for p in pairs} == {LinkStatus.machine_proposed}
+    assert all(p.span_ids and (out / p.figure.local_path).exists() for p in pairs)
+    assert pairs[0].figure.viewer_url.endswith("/page/n0/mode/1up")
+    assert (out / "pairs_contact_sheet.png").exists()
+    again = image_pairs.build_pairs(c, client, out, root=ROOT)
+    assert [p.id for p in export.read_jsonl(out / "pairs.jsonl", ImagePair)] == [
+        p.id for p in pairs
+    ]
+    assert again["images"] == 3

@@ -109,6 +109,10 @@ def build_parser() -> argparse.ArgumentParser:
     ib.add_argument("--out", type=Path, required=True)
     ib.add_argument("--cache", type=Path, default=Path("data/raw/ia"))
     ib.add_argument("--ref-dir", type=Path, default=Path("data/ref"))
+    pr = sub.add_parser("pairs", help="paires image + passages d'une tranche ia-build numérotée")
+    pr.add_argument("--catalogue", type=Path, required=True)
+    pr.add_argument("--out", type=Path, required=True, help="tranche produite par ia-build")
+    pr.add_argument("--cache", type=Path, default=Path("data/raw/ia"))
     rq = sub.add_parser("review-queue", help="file de vérification (pilote C6)")
     rq.add_argument("--slice", type=Path, default=Path("data/slice"))
     rq.add_argument("--adapter", default="getty-terracottas")
@@ -381,6 +385,20 @@ def cmd_ia_build(args) -> int:
     return 0
 
 
+def cmd_pairs(args) -> int:
+    from lesternowak import ia_djvu, ia_numbered, image_pairs
+
+    cfg = ia_numbered.load_numbered_config(args.catalogue)
+    client = ia_djvu.IAClient(cache_root=args.cache)
+    try:
+        report = image_pairs.build_pairs(cfg, client, args.out)
+    except ia_djvu.IAStop as e:
+        print(f"ARRÊT Internet Archive : {e}", file=sys.stderr)
+        return 3
+    print(json.dumps(report, ensure_ascii=False))
+    return 0
+
+
 def cmd_validate(args) -> int:
     from lesternowak import export
     from lesternowak.getty_quire import current_statuses
@@ -460,6 +478,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "eval": cmd_eval,
         "link-mentions": cmd_link_mentions,
         "agreement": cmd_agreement,
+        "pairs": cmd_pairs,
         "review-queue": cmd_review_queue,
         "review-serve": cmd_review_serve,
         "dashboard": cmd_dashboard,

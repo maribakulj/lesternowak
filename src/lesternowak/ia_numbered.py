@@ -291,6 +291,13 @@ def segment_numbered(pages: list[AltoPage], cfg: NumberedConfig) -> tuple[list[E
     return entries, rejected
 
 
+def local_artwork_id(cfg: NumberedConfig, e: Entry) -> tuple[str, str]:
+    """(identifiant d'œuvre, identifiant local lisible). Notice suspecte : le rang évite de fondre
+    deux notices portant le même numéro lu."""
+    local_id = f"{cfg.id}#{e.label}" + (f"?{e.ordinal}" if e.suspect else "")
+    return "loc_" + _sha(local_id)[:12], local_id
+
+
 def suspect_numbers(entries: list[Entry]) -> list[int]:
     """Numéros imprimés portés par une notice suspecte (doublon ou en-tête hors séquence)."""
     return sorted({n for e in entries if e.suspect for n in range(e.number, e.number_end + 1)})
@@ -459,8 +466,7 @@ def build_numbered_volume(
     notice_links: dict[str, list[tuple[Span, str]]] = {}
     for e in entries:
         # notice suspecte : le numéro lu n'est affirmé ni comme numéro de catalogue ni comme clé
-        local_id = f"{cfg.id}#{e.label}" + (f"?{e.ordinal}" if e.suspect else "")
-        a_id = "loc_" + _sha(local_id)[:12]
+        a_id, local_id = local_artwork_id(cfg, e)
         ln_txt = pages[e.page].text
         attrs = [
             {

@@ -10,6 +10,11 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
   dans le corpus s'il contient les reproductions, ou si l'image libre de l'œuvre peut être retrouvée. Lille 1902,
   Villot et Berthomieu n'ont pas de reproductions des œuvres : **en pause**, lot de vérification Lille abandonné
   (le porteur ne souhaite pas juger lui-même ; aucun lien ne devient `validated` pour autant).
+- **Lot I1 fait, relu** : `uv run lesternowak pairs` (après `ia-build`) écrit `pairs.jsonl`, les découpes
+  et une planche-contact dans `data/slices/delteil-meryon/`. Delteil, vues 37-193 : 100 notices, 151 images, 99 notices avec
+  image (sans : 74-A), 138 paires `machine_proposed`, 13 `unresolved` (numéros 38 et 73 non lus, doublon 63, trou après 61,
+  une image de titre de section). Contrôle à l'œil par un agent sur la planche, pas une validation. Les passages ne sont
+  pas encore triés (lot I2). La planche double du n° 73 donne deux demi-images.
 - **Images disponibles aujourd'hui** (œuvres distinctes) : Met 1926 33 (images CC0 du musée), Rococo 21 (mobilier),
   Mummy Portraits 3. **Delteil/Meryon : le livre reproduit les estampes à côté du texte** ; essai de découpe
   automatique (hors dépôt, non intégré) : image trouvée pour presque toutes les 100 notices, contrôle à l'œil sur

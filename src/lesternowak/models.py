@@ -185,6 +185,34 @@ class Figure(BaseModel):
     image_rights: list[RightsDecision] = Field(default_factory=list)
 
 
+class PageFigure(BaseModel):
+    """Région d'image découpée dans la page numérisée d'un volume (lot I1)."""
+
+    view: int
+    bbox: tuple[float, float, float, float]  # normalisée 0-1, haut-gauche
+    score: float  # part de cellules encrées dans la boîte ; pas une probabilité
+    source_image_url: str  # image de la page entière
+    viewer_url: str  # la page dans la visionneuse, pour ouvrir la source
+    local_path: str  # découpe, relative au dossier de sortie (hors Git)
+
+
+class ImagePair(BaseModel):
+    """Image d'une œuvre reproduite dans le livre + passages exacts de sa notice (par `span_ids`).
+
+    `machine_proposed` : rattachement par la mise en page, non vérifié. `unresolved` : la notice
+    est incertaine ; `artwork_id` est alors absent si plusieurs lectures sont possibles."""
+
+    id: str
+    artwork_id: str | None
+    candidate_artwork_ids: list[str] = Field(default_factory=list)
+    figure: PageFigure
+    span_ids: list[str]
+    evidence: Evidence
+    status: LinkStatus
+    rights: list[RightsDecision]
+    run_id: str
+
+
 class QuireFigure(BaseModel):
     """Figure d'une publication Quire : légende exacte, image, objet local et droits par figure."""
 

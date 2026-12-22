@@ -24,3 +24,13 @@ volumes:
       préface de Félix Bracquemond, vue 12, est un hommage cité ; Bracquemond † 1914).
     image_source: "estampes de Meryon (†1868) : Art Institute of Chicago, drapeau is_public_domain"
     checked_at: 2026-12-14
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        reproductions imprimées dans le volume de 1907 d'estampes de Meryon (†1868) et, pour
+        quelques portraits ou modèles, d'œuvres plus anciennes ou de Bracquemond (†1914) ; texte et
+        choix des planches de Delteil (†1927) ; aucun photograveur nommé ; plus de 110 ans depuis la
+        publication. Dates de décès non recoupées avec une autorité ; ce n'est pas un avis juridique
+        (docs/sources/rights/delteil-meryon-aic.md).
+      evidence_url: "https://archive.org/metadata/lepeintregraveur02delt"
+      checked_at: 2026-12-22
