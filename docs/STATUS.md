@@ -5,6 +5,16 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
 
 ## Où on en est (2026-12-22)
 
+- **Liste fermée appliquée à l'export et Doucet 1912, 2e partie (2026-12-22, non relu)** :
+  `export-pairs --closed-list` (statut `model_suggested_closed_list`, jamais `validated`). Partie 2
+  (`collectionjacque02unse`, `config/catalogues/doucet-1912-p2.yaml`, `data/slices/doucet-p2/`) : 102
+  notices (92-195 ; 99 et 186 absorbées par leurs voisines, marquées suspectes), 92 découpes, 42
+  `machine_proposed`, 50 `unresolved` (42 sans texte OCR près de l'image). Contrôle à l'œil d'un agent
+  sur la planche, pas une validation. Défauts : deux découpes de papier vide (vue 81), planches en
+  travers non redressées, « 117 » lu « 147 » (deux images `unresolved`). Droits du texte `allow` (Vitry,
+  Nicolle : notices IdRef). Export 5 tranches : 327 paires (138, 83, 64, 0, 42) ; la partie 1 reste
+  exclue (texte `unknown` ; Nicolle désormais lu dans IdRef, décision à reprendre). La tranche
+  `doucet-p1` a été reconstruite (46/49 inchangé).
 - **Lot I6 (export), 2026-12-22** : `lesternowak export-pairs --slices … --verdicts reports/images/*.jsonl --out
   data/exports/pairs-v0` (hors Git, sans réseau). 285 paires (Meryon 138, Degas 83, Corot 64, Doucet 0) ; écartées :
   100 `unresolved`, 46 Doucet (texte `tdm` `unknown`). Aucune `validated`. Droits pris au plus restrictif entre

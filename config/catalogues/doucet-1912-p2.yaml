@@ -1,0 +1,62 @@
+# Catalogue de la vente Jacques Doucet, 2e partie : sculptures et tableaux du XVIIIe siècle (Paris,
+# Galerie Georges Petit, 6 juin 1912). Notices : Paul Vitry (sculptures), Marcel Nicolle (tableaux),
+# page de titre vue 15. Copie Internet Archive (Philadelphia Museum of Art). Numéros 92 à 195.
+# Les reproductions sont des planches hors texte numérotées.
+id: doucet-1912-p2
+source: internet_archive
+identifier: collectionjacque02unse
+route: ia_djvu_lots
+type: sale_catalogue
+language: fre
+rights_sheet: docs/sources/inventory/peinture_sculpture.yaml
+pages:
+  first: 19    # lot 92 (vues 9-18 : titres, ordre des vacations)
+  last: 279    # vue 278 : lot 195 ; vue 281 : dos de couverture
+entries:
+  catalogue: Doucet 1912 (2)
+segmentation:
+  running_header: 'COLLECTION JAC|SCULPTURES[,.] ?TABL'
+  artist_line: '^[A-ZÉ]{2,}[a-z]?[A-ZÉÈÇ''-]+(?: (?:Y LUCIENTES|LE BRUN|BRUN|LOYEN|FRAN[CÇ]AISE|DÉCORATIF))?(?: [}E|])?$'
+  artist_next: '^\W{0,3}(\d )?[(]|[)]\W{0,3}$|SI[EÈ]CLE'
+  artist_lookahead: 4   # annotations entre l'intitulé et le siècle
+  header_extra: '^Né[e]? à |^[A-ZÉ][\wÀ-ÿ''.-]+(?: \([^)]*\))?, ?\d|si[eè]cle|mourut|[-+■†]\s?j?-? ?[A-ZÉ]\w+, ?\d'
+  technical_start: '^(Sign[ée]|On lit|Stuc|Terre[- ]cuite|Pl[âa]tre|Marbre|Bronze|Plomb|Pierre|Bois|Toile|Panneau|Cuivre|Biscuit|Esquisse|Ébauche|Gouache|Pastel|Au bas|Au dos|Haut|Rond|Ovale)\b'
+  dimensions: '^.{0,30}\bHaut\s?[.,;:-]|^.{0,6}\b(Rond|Ovale)[.,]|\bDiam\.'
+  # socle, piédestal : leurs mesures ne sont pas une seconde œuvre
+  accessory_start: '^\W{0,3}(Socle|Pi[ée]douche|Pi[ée]destal|Gaine|Ex[ée]cut[ée] d.apr[èe]s|Base)\b'
+  frame_start: '^(Cadres?|Monture)\b'
+  description_min_chars: 55
+  plate_max_line_chars: 30
+  side_captions: true   # planches en travers
+  max_plate_distance: 2 # « 117 » lu « 147 » : la planche suit sa notice de près
+  gutter_width: 0.15    # ombre de la reliure sur les planches
+  max_gap: 6
+  first_number: 92   # vue 13 : ordre des vacations
+  last_number: 195
+  noisy_numbers: true   # prix manuscrits sur la ligne du numéro
+  min_chars: 6
+  min_letter_share: 0.55
+
+# Tri des passages (lot I2). Les notices décrivent les œuvres (comme partie 1) : le paragraphe qui suit le titre est
+# la description. La première règle applicable l'emporte ; sinon `unclassified`.
+passage_triage:
+  - {name: noise_too_short, category: noise, max_letters: 4}
+  - {name: noise_symbols, category: noise, max_letter_share: 0.45}
+  - name: frame
+    category: reference
+    section: frame
+  - name: description_section
+    category: describes
+    section: description
+  - name: technical_sheet
+    category: reference
+    section: technical
+  - name: provenance
+    category: provenance_sale
+    pattern: '^\W{0,3}(Collections? |Ventes? |Provient |Ancienne collection)|\(vente\b|\bn° \d+ de la vente\b|\ba passé en vente\b|\bappartient (à|au)\b'
+  - name: publication_exhibition
+    category: reference
+    pattern: '^\W{0,3}—|^\W{0,3}(Repr\b|Reproduit|Salons? d|Exposition|Gravé|Cf\b|Pendant du|Voir\b|Pour la notice)|^Vraisemblablement le n°'
+  - name: history_and_judgment
+    category: comments
+    pattern: '(?i)\b(esquisse|première (pensée|idée)|étude (pour|de)|variante|sujet|buste|statue|statuette|groupe|marbre|terre cuite|plâtre|toile|sculpteur|Salon|modelé?|composition|modèle|répétition|artiste|peintre|exécut|tableau|gouache|dessin|pastel|portrait)\b'

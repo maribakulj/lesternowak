@@ -165,6 +165,9 @@ def build_parser() -> argparse.ArgumentParser:
     xp = sub.add_parser("export-pairs", help="export du jeu de paires image + texte (sans réseau)")
     xp.add_argument("--slices", type=Path, nargs="+", required=True)
     xp.add_argument("--verdicts", type=Path, nargs="*", default=[])
+    xp.add_argument(
+        "--closed-list", type=Path, nargs="*", default=[], help="choix en liste fermée (modèles)"
+    )
     xp.add_argument("--out", type=Path, required=True)
     xp.add_argument("--cache", type=Path, default=Path("data/raw/ia"))
     return parser
@@ -198,7 +201,9 @@ def cmd_export_pairs(args) -> int:
     from lesternowak import export_pairs
 
     try:
-        rep = export_pairs.export_pairs(args.slices, args.verdicts, args.out, args.cache)
+        rep = export_pairs.export_pairs(
+            args.slices, args.verdicts, args.out, args.cache, closed_list_files=args.closed_list
+        )
     except (export_pairs.ExportError, FileNotFoundError, json.JSONDecodeError) as e:
         print(f"export refusé : {e}", file=sys.stderr)
         return 2

@@ -2,9 +2,11 @@
 
 Aucun réseau, aucun texte produit : les passages sont recopiés des spans et revérifiés contre le
 djvu.xml en cache. Une paire n'est exportée que si elle est proposée (ni `unresolved` ni jugée
-`no`), a des passages, et si `tdm` est `allow` pour le texte et pour l'image. Les droits sont les
-plus restrictifs entre la tranche et la fiche d'inventaire actuelle. `link_status` ne vaut jamais
-`validated`.
+`no`) ou rattachée par
+une liste fermée sur laquelle deux lecteurs modèles s'accordent (`model_suggested_closed_list`,
+suggestion et non preuve directe), a des passages, et si `tdm` est `allow` pour le texte et pour
+l'image. Les droits sont les plus restrictifs entre la tranche et la fiche d'inventaire actuelle.
+`link_status` ne vaut jamais `validated`.
 """
 
 from __future__ import annotations
@@ -20,13 +22,16 @@ from pathlib import Path
 import yaml
 
 from lesternowak import export
+from lesternowak import passage_triage as triage
 from lesternowak.getty_quire import git_version
 from lesternowak.ia_djvu import TEXT_ACTIONS, parse_djvu
 from lesternowak.ia_numbered import IMAGE_ACTIONS
 from lesternowak.models import (
     ArtworkRef,
     Decision,
+    Evidence,
     ImagePair,
+    Link,
     LinkStatus,
     RightsDecision,
     Run,
@@ -38,6 +43,8 @@ MODEL_STATUS = {
     "no": "model_suggested_no",
     "unresolved": "model_unresolved",
 }
+CLOSED_LIST_STATUS = "model_suggested_closed_list"
+CLOSED_LIST = "closed_list_by_plate_order"
 EXCLUSIONS = (
     "unresolved",
     "judged_no",
@@ -57,12 +64,13 @@ class ExportError(ValueError):
 def read_verdicts(paths: list[Path]) -> tuple[dict[tuple[str, str], str], list[dict]]:
     """Verdicts des paires réelles par (paire, œuvre montrée) et mesure de chaque fichier.
 
-    Les pièges et les fichiers sans `pair_id` (tri des passages) ne portent aucun verdict."""
+    Les pièges et les lignes sans `pair_id` ou `kind` (tri des passages, liste fermée) ne portent
+    aucun verdict."""
     seen: dict[tuple[str, str], set[str]] = {}
     measures = []
     for path in paths:
         rows = [json.loads(x) for x in path.read_text("utf-8").splitlines() if x]
-        rows = [r for r in rows if "pair_id" in r]
+        rows = [r for r in rows if "pair_id" in r and "kind" in r]
         if not rows:
             continue
         real = [r for r in rows if r["kind"] == "real"]
@@ -86,6 +94,65 @@ def read_verdicts(paths: list[Path]) -> tuple[dict[tuple[str, str], str], list[d
         )
     # deux fichiers en désaccord sur la même paire : non tranché
     return {k: v.pop() if len(v) == 1 else "unresolved" for k, v in seen.items()}, measures
+
+
+def read_closed_lists(paths: list[Path]) -> dict[str, dict]:
+    """Décisions de liste fermée par paire. `chosen_artwork` n'est retenu que si les deux lecteurs
+    donnent le même numéro, pris dans les candidates ; deux fichiers qui choisissent autrement
+    annulent le choix."""
+    out: dict[str, dict] = {}
+    for path in paths:
+        for r in (json.loads(x) for x in path.read_text("utf-8").splitlines() if x):
+            if r.get("mechanism") != CLOSED_LIST:
+                raise ExportError(f"{path} : mécanisme inconnu : {r.get('mechanism')!r}")
+            chosen, a = r.get("chosen_artwork"), r.get("reader_a")
+            if r.get("verdict") == "model_suggested":
+                if not chosen or a != r.get("reader_b") or a not in r.get("candidates", []):
+                    raise ExportError(
+                        f"{path} : {r.get('pair_id')} : choix sans accord des deux lecteurs "
+                        "sur une candidate"
+                    )
+            elif r.get("verdict") == "unresolved" and not chosen:
+                pass
+            else:
+                raise ExportError(
+                    f"{path} : {r.get('pair_id')} : verdict incohérent : {r.get('verdict')!r}"
+                )
+            row = r | {"file": path.name}
+            prev = out.setdefault(r["pair_id"], row)
+            if prev["chosen_artwork"] != chosen:
+                out[r["pair_id"]] = prev | {"chosen_artwork": None, "verdict": "unresolved"}
+    return out
+
+
+def _apply_closed_list(vol: dict, pair: ImagePair, row: dict) -> ImagePair:
+    """La paire avec l'œuvre choisie et les passages que sa notice lie directement."""
+    art = vol["artworks"].get(row["chosen_artwork"])
+    if art is None or art.catalogue_number != row["reader_a"]:
+        raise ExportError(
+            f"{vol['id']} : {pair.id} : l'œuvre choisie n'est pas la notice {row['reader_a']} "
+            "de cette tranche"
+        )
+    span_ids = [
+        lk.span_id
+        for lk in vol["links"]
+        if lk.artwork_id == art.id and lk.status == LinkStatus.machine_proposed
+    ]
+    return pair.model_copy(
+        update={
+            "artwork_id": art.id,
+            "span_ids": span_ids,
+            "passages": [triage.classify(vol["spans"][i], vol["triage"]) for i in span_ids],
+            "evidence": Evidence(
+                mechanism=CLOSED_LIST,
+                quoted_heading=pair.figure.caption,
+                explanation="numéro non établi par la règle ; deux lecteurs modèles choisissent "
+                "la même notice parmi les candidates que laisse l'ordre des planches ; "
+                "suggestion, non vérifiée par une personne",
+            ),
+            "status": LinkStatus.model_suggested,
+        }
+    )
 
 
 # --- droits --------------------------------------------------------------------------------------
@@ -152,6 +219,8 @@ def _load_volume(slice_dir: Path, cache: Path, root: Path) -> dict:
         "artworks": {a.id: a for a in export.read_jsonl(slice_dir / "artworks.jsonl", ArtworkRef)},
         "spans": {s.id: s for s in export.read_jsonl(slice_dir / "spans.jsonl", Span)},
         "text_rights": export.read_jsonl(slice_dir / "rights.jsonl", RightsDecision),
+        "links": export.read_jsonl(slice_dir / "links.jsonl", Link),
+        "triage": triage.load_rules(cfg.get("passage_triage")),
     }
 
 
@@ -235,12 +304,15 @@ def export_pairs(
     out: Path,
     cache: Path = Path("data/raw/ia"),
     root: Path = Path("."),
+    closed_list_files: list[Path] | None = None,
 ) -> dict:
     if len({s.resolve() for s in slices}) != len(slices):
         raise ExportError("la même tranche est donnée deux fois")
     if any(out.resolve() == s.resolve() for s in slices):
         raise ExportError("--out ne peut pas être une tranche")
     verdicts, measures = read_verdicts(verdict_files)
+    closed = read_closed_lists(closed_list_files or [])
+    used: set[str] = set()
     commit = _commit()
     records: list[dict] = []
     copies: list[tuple[Path, str]] = []
@@ -251,8 +323,17 @@ def export_pairs(
         statuses: Counter[str] = Counter()
         rights_by_asset: dict[str, dict] = {}
         for p in vol["pairs"]:
+            choice = closed.get(p.id)
+            applied = None
+            if choice:
+                used.add(p.id)
+                # une preuve directe de la tranche n'est jamais remplacée
+                if p.status == LinkStatus.unresolved and choice["chosen_artwork"]:
+                    p, applied = _apply_closed_list(vol, p, choice), choice
             verdict = verdicts.get((p.id, p.artwork_id or ""))
             status = MODEL_STATUS.get(verdict or "", "machine_proposed")
+            if applied:
+                status = CLOSED_LIST_STATUS
             rights = {
                 "text": merge_rights("text", TEXT_ACTIONS, vol["text_rights"], vol["sheet"]),
                 "image": merge_rights(
@@ -260,7 +341,7 @@ def export_pairs(
                 ),
             }
             rights_by_asset.update(rights)
-            if p.status != LinkStatus.machine_proposed or not p.artwork_id:
+            if not (applied or p.status == LinkStatus.machine_proposed) or not p.artwork_id:
                 excluded["unresolved"] += 1
             elif verdict == "no":
                 excluded["judged_no"] += 1
@@ -272,6 +353,9 @@ def export_pairs(
                 excluded["image_tdm_not_allow"] += 1
             else:
                 rec = _record(vol, p, status, rights, commit)
+                if applied:
+                    keys = ("candidates", "reader_a", "reader_b", "file")
+                    rec["evidence"] |= {k: applied[k] for k in keys}
                 records.append(rec)
                 source = slice_dir / p.figure.local_path
                 if not source.is_file():
@@ -279,6 +363,7 @@ def export_pairs(
                 copies.append((source, rec["image"]["path"]))
                 statuses[status] += 1
         ids = {p.id for p in vol["pairs"]}
+        rows = [closed[i] for i in ids & set(closed)]
         volumes.append(
             {
                 "id": vol["id"],
@@ -289,8 +374,14 @@ def export_pairs(
                 "link_status": dict(statuses),
                 "excluded": {k: excluded[k] for k in EXCLUSIONS},
                 "measures": [m for m in measures if ids.intersection(m["pair_ids"])],
+                "closed_list": {
+                    "read": len(rows),
+                    "agreed": sum(bool(r["chosen_artwork"]) for r in rows),
+                },
             }
         )
+    if unused := sorted(set(closed) - used):
+        raise ExportError(f"liste fermée : paires absentes des tranches : {unused[:5]}")
     if len({r["pair_id"] for r in records}) != len(records):
         raise ExportError("identifiant de paire en double entre les tranches")
 
@@ -348,6 +439,10 @@ def data_card(volumes: list[dict], report: dict) -> str:
         "`model_suggested_yes` (deux lecteurs Opus d'accord) ; `model_unresolved` (désaccord, "
         "doute ou lecteur écarté). Les paires `model_suggested_no` sont écartées.",
         "",
+        "`model_suggested_closed_list` : la règle n'a pas établi la notice ; deux lecteurs Opus "
+        "ont choisi la même parmi les candidates que laisse l'ordre des planches (voir "
+        "`evidence`). **Suggestion de modèle, pas une preuve directe**, sans pièges dans ce lot.",
+        "",
         "## Volumes",
     ]
     for v in volumes:
@@ -367,6 +462,11 @@ def data_card(volumes: list[dict], report: dict) -> str:
         lines += [_measure_line(m) for m in v["measures"]] or [
             "- aucune vérification par lecteurs pour ce volume (volume de mise au point)."
         ]
+        if (c := v.get("closed_list", {})) and c["read"]:
+            lines.append(
+                f"- liste fermée : {c['read']} images soumises, {c['agreed']} avec accord des "
+                "deux lecteurs, les autres restent `unresolved`."
+            )
         lines += ["", "Droits (`tdm` conditionne l'export) et leurs bases :", ""]
         for asset, label in (("text", "Texte"), ("image", "Image")):
             actions = v["rights"].get(asset, {})
@@ -399,8 +499,12 @@ def data_card(volumes: list[dict], report: dict) -> str:
         "découpes incluent une légende imprimée.",
         "- Une notice à plusieurs images répète ses passages : séparer entraînement et test par "
         "`artwork.local_id`, pas par paire.",
-        "- **Doucet 1912** : les droits du texte sont `unknown` (fiche d'inventaire) ; ses paires "
-        "sont donc exclues de cet export tant que ce droit n'est pas établi.",
+        *[
+            f"- `{v['id']}` : {v['excluded']['text_tdm_not_allow']} paires exclues, droit de "
+            "fouille du texte non établi (fiche d'inventaire)."
+            for v in volumes
+            if v["excluded"]["text_tdm_not_allow"]
+        ],
         "",
         "## Ouvrir la source d'un exemple",
         "",

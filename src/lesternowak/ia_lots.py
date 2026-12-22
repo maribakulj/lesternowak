@@ -55,9 +55,13 @@ NUMBER_ZONE = (0.38, 0.66)
 TITLE_ZONE = (0.28, 0.75)
 MARGINS = (0.2, 0.74)
 CAPTION_ABOVE, CAPTION_BELOW = 0.015, 0.09  # autour du bas de l'image
+SIDE_INSIDE, SIDE_OUTSIDE, SIDE_MIDDLE = 0.01, 0.12, 0.06  # numéro d'une planche en travers
 NUMBER_LINE = re.compile(r"\W{0,2}(?P<num>\d{1,3})\s?(?P<sfx>bis|his|ter)?\W{0,2}")
 # « 36his eX b », « 3ghis » : la mention bis survit quand le reste est brouillé
 BIS_LINE = re.compile(r"\W{0,2}(?:(?P<num>\d{1,3})\s?|\S{1,3}?)(?P<sfx>bis|his|ter)\b.{0,6}")
+# numéro entouré de bruit (« 100 p00%° », « | 115 À ») : un seul mot numérique, au centre
+NOISY_WORD = re.compile(r"\W{0,2}(?P<num>\d{2,3})\W{0,2}(?P<sfx>)")
+NOISY_REJECT = re.compile(r"\bn[°os]|\bpp?\.|[^\W\d_]{4}|\d{4}")
 CAPTION_NUMBER = re.compile(r"\s*(?P<num>\d{1,3})(?:\s?(?P<sfx>bis|ter))?\s*")
 
 
@@ -79,10 +83,17 @@ class LotConfig:
     technical_start: re.Pattern
     dimensions: re.Pattern
     frame_start: re.Pattern
+    accessory_start: re.Pattern | None = None  # socle, piédestal : ses mesures sont admises
     description_min_chars: int = 55
     plate_max_line_chars: int = 30
+    side_captions: bool = False  # planches en travers : numéro lu à droite, à mi-hauteur
+    max_plate_distance: int = 0  # vues entre planche et notice au-delà desquelles on s'abstient
+    gutter_width: float = 0.0  # bande étroite collée au bord gauche : reliure, pas une image
     max_gap: int = 6
+    first_number: int = 1  # premier numéro du volume (suite d'une partie précédente)
     last_number: int = 0  # dernier numéro annoncé par le volume (0 : inconnu)
+    artist_lookahead: int = 2  # lignes où chercher « artist_next » sous l'intitulé
+    noisy_numbers: bool = False  # lire un numéro malgré les annotations sur sa ligne
     min_chars: int = 6
     min_letter_share: float = 0.55
     min_plausible_share: float = 0.55
@@ -107,8 +118,14 @@ def load_lot_config(path: Path) -> LotConfig:
     numbers = (
         "description_min_chars",
         "plate_max_line_chars",
+        "side_captions",
+        "max_plate_distance",
+        "gutter_width",
         "max_gap",
+        "first_number",
         "last_number",
+        "artist_lookahead",
+        "noisy_numbers",
         "min_chars",
         "min_letter_share",
         "min_plausible_share",
@@ -125,6 +142,7 @@ def load_lot_config(path: Path) -> LotConfig:
         last_page=int(d["pages"]["last"]),
         catalogue=d["entries"]["catalogue"],
         raw=d,
+        accessory_start=re.compile(sg["accessory_start"]) if "accessory_start" in sg else None,
         **{k: re.compile(sg[k]) for k in patterns},
         **{k: sg[k] for k in numbers if k in sg},
     )
@@ -147,6 +165,7 @@ class Lot:
     title_lines: list[Line] = field(default_factory=list)
     body: list[tuple[int, str, Block]] = field(default_factory=list)  # page, section, bloc
     dimensions: int = 0
+    accessories: int = 0  # socles annoncés dont les mesures ne sont pas encore lues
     described: bool = False  # la description ou la fiche technique a commencé
 
     @property
@@ -181,11 +200,44 @@ def _margin_noise(blk: Block) -> bool:
     )
 
 
+def _part(blk: Block, lines: list[Line]) -> Block:
+    sub = Block(blk.id, union([x.bbox for x in lines]), lines)
+    sub.start, sub.end = lines[0].start, lines[-1].end
+    return sub
+
+
+def _without_header(cfg: LotConfig, blk: Block) -> Block | None:
+    """Le bloc sans son titre courant : l'OCR y colle parfois le début de la notice."""
+    first = blk.lines[0]
+    if not (first.bbox[1] < 0.16 and cfg.running_header.search(first.text)):
+        return blk
+    return _part(blk, blk.lines[1:]) if blk.lines[1:] else None
+
+
 def _number(ln: Line) -> re.Match | None:
     if not _in_zone(ln):
         return None
     t = ln.text.strip()
     return NUMBER_LINE.fullmatch(t) or BIS_LINE.fullmatch(t)
+
+
+def _in_volume(cfg: LotConfig, n: int) -> bool:
+    return cfg.first_number <= n and (not cfg.last_number or n <= cfg.last_number)
+
+
+def _noisy_number(cfg: LotConfig, ln: Line) -> re.Match | None:
+    """Numéro d'une ligne courte brouillée : un seul mot numérique dans les bornes du volume,
+    lui-même dans la zone des numéros. La séquence le valide ensuite comme les autres."""
+    if len(ln.text) > 24 or NOISY_REJECT.search(ln.text):
+        return None
+    hits = [
+        m
+        for w in ln.words
+        if NUMBER_ZONE[0] <= (w.bbox[0] + w.bbox[2]) / 2 <= NUMBER_ZONE[1]
+        and (m := NOISY_WORD.fullmatch(w.text))
+        and _in_volume(cfg, int(m["num"]))
+    ]
+    return hits[0] if len(hits) == 1 else None
 
 
 def _artist(cfg: LotConfig, blocks: list[Block]) -> set[int]:
@@ -195,7 +247,7 @@ def _artist(cfg: LotConfig, blocks: list[Block]) -> set[int]:
     for i, a in enumerate(lines):
         if not cfg.artist_line.match(a.text):
             continue
-        for b in lines[i + 1 : i + 3]:
+        for b in lines[i + 1 : i + 1 + cfg.artist_lookahead]:
             if cfg.artist_line.match(b.text):
                 break  # intertitre de section (« PASTELS ») avant l'intitulé
             if cfg.artist_next.search(b.text):
@@ -219,9 +271,9 @@ def segment_lots(pages: list[AltoPage], cfg: LotConfig) -> list[Lot]:
     for pi in range(cfg.first_page - 1, min(cfg.last_page, len(pages))):
         blocks = [
             b
-            for b in sorted(pages[pi].blocks, key=lambda b: b.lines[0].bbox[1])
-            if not (b.lines[0].bbox[1] < 0.16 and cfg.running_header.search(b.lines[0].text))
-            and not _margin_noise(b)
+            for blk in sorted(pages[pi].blocks, key=lambda b: b.lines[0].bbox[1])
+            if (b := _without_header(cfg, blk))
+            and not (_margin_noise(b) and not cfg.dimensions.search(b.lines[0].text))
         ]
         # page sans texte suivi : planche ou page blanche
         if not any(len(ln.text) > cfg.plate_max_line_chars for b in blocks for ln in b.lines):
@@ -239,12 +291,31 @@ def segment_lots(pages: list[AltoPage], cfg: LotConfig) -> list[Lot]:
                 if cur is None:
                     continue
                 num = _number(ln)
+                if cfg.noisy_numbers:
+                    num = num or _noisy_number(cfg, ln)
+                    # un nombre hors des bornes du volume n'ouvre pas de notice (renvoi de page)
+                    if num and num["num"] and not _in_volume(cfg, int(num["num"])):
+                        num = None
                 # second lot d'une page : un numéro après une fiche technique complète
-                if num and cur.dimensions and not cfg.dimensions.search(text):
+                # volume bruité : le numéro qui suit exactement ouvre aussi une notice, même
+                # si la fiche technique de la précédente n'a pas été reconnue
+                follows = (
+                    cfg.noisy_numbers
+                    and num
+                    and cur.described
+                    and cur.read_as is not None
+                    and num["num"] == str(cur.read_as + 1)
+                )
+                if num and (cur.dimensions or follows) and not cfg.dimensions.search(text):
                     cur = Lot(len(lots) + 1, pi, cur.artist, cur.artist_text)
                     lots.append(cur)
                 if not cur.described:
-                    if num and cur.number_span is None and not cur.title_lines:
+                    # volume bruité : des restes d'annotations ne sont pas un titre
+                    junk = cfg.noisy_numbers and not any(
+                        re.search(r"[^\W\d_]{4}", x.text) for x in cur.title_lines
+                    )
+                    if num and cur.number_span is None and (not cur.title_lines or junk):
+                        cur.title_lines.clear()
                         cur.number_span = (ln.start, ln.end)
                         cur.read_as = int(num["num"]) if num["num"] else None
                         sfx = num["sfx"] or _split_suffix(ln, lines)
@@ -265,14 +336,18 @@ def segment_lots(pages: list[AltoPage], cfg: LotConfig) -> list[Lot]:
                             cur.title_lines.append(ln)
                         continue
                     cur.described = True
+                if cfg.accessory_start and cfg.accessory_start.search(text):
+                    cur.accessories += 1
                 if cfg.dimensions.search(text):
-                    cur.dimensions += 1
+                    if cur.accessories and cur.dimensions:
+                        cur.accessories -= 1
+                    else:
+                        cur.dimensions += 1
                 body.append(ln)
             if body and cur is not None:
-                sub = Block(blk.id, union([x.bbox for x in body]), body)
-                sub.start, sub.end = body[0].start, body[-1].end
+                sub = _part(blk, body)
                 cur.body.append((pi, _section(cfg, cur, body), sub))
-    number_lots(lots, cfg.max_gap, cfg.last_number)
+    number_lots(lots, cfg.max_gap, cfg.last_number, cfg.first_number)
     return lots
 
 
@@ -291,9 +366,9 @@ def _section(cfg: LotConfig, lot: Lot, lines: list[Line]) -> str:
     return "description"
 
 
-def number_lots(lots: list[Lot], max_gap: int, last_number: int = 0) -> None:
+def number_lots(lots: list[Lot], max_gap: int, last_number: int = 0, first_number: int = 1) -> None:
     """Valide les numéros lus par la séquence, puis déduit ceux qu'elle impose."""
-    last, last_at = (0, ""), -1
+    last, last_at = (first_number - 1, ""), -1
     reads = [(i, lot.read_as) for i, lot in enumerate(lots) if lot.read_as is not None]
     for i, n in reads:
         lot = lots[i]
@@ -309,7 +384,7 @@ def number_lots(lots: list[Lot], max_gap: int, last_number: int = 0) -> None:
     ends = [(i, lots[i].number, lots[i].suffix) for i in anchors[1:]]
     if last_number:  # borne de fin : « … à 91 » imprimé dans le volume
         ends.append((len(lots), last_number + 1, ""))
-    a, before = -1, 0
+    a, before = -1, first_number - 1
     for b, after, suffix in ends:
         gap = [lot for lot in lots[a + 1 : b] if not lot.suffix]
         missing = after - before - (0 if suffix else 1)
@@ -492,7 +567,9 @@ def build_lot_volume(cfg: LotConfig, client: IAClient, out: Path, root: Path = P
         "identifier": cfg.identifier,
         "notices": len(lots),
         "numbers": dict(Counter(lot.number_source for lot in lots)),
-        "missing_numbers": sorted(set(range(1, max(numbers, default=0) + 1)) - set(numbers)),
+        "missing_numbers": sorted(
+            set(range(cfg.first_number, max(numbers, default=0) + 1)) - set(numbers)
+        ),
         "duplicate_labels": sorted(k for k, v in labels.items() if v > 1),
         "suffixed": [lot.label for lot in lots if lot.suffix],
         "suspect_second_dimensions": [lot.label for lot in lots if lot.suspect],
@@ -518,8 +595,11 @@ class Caption:
     label: str | None  # numéro lu (« 39 bis ») ; None : pas de numéro lisible et unique
 
 
-def read_caption(bbox: Box, lines: list[Line], next_top: float = 1.0) -> Caption:
-    """Lignes OCR sous l'image ; un numéro n'est retenu que s'il est seul et bien formé."""
+def read_caption(
+    bbox: Box, lines: list[Line], next_top: float = 1.0, side: bool = False
+) -> Caption:
+    """Lignes OCR sous l'image ; un numéro n'est retenu que s'il est seul et bien formé. `side` :
+    si rien n'est écrit dessous, un numéro seul à droite, à mi-hauteur (planche en travers)."""
     under = [
         ln
         for ln in lines
@@ -527,6 +607,15 @@ def read_caption(bbox: Box, lines: list[Line], next_top: float = 1.0) -> Caption
         and bbox[0] <= _center(ln) <= bbox[2]
     ]
     hits = [(ln, m) for ln in under if (m := CAPTION_NUMBER.fullmatch(ln.text))]
+    if side and not under:
+        middle = (bbox[1] + bbox[3]) / 2
+        hits = [
+            (ln, m)
+            for ln in lines
+            if bbox[2] - SIDE_INSIDE <= _center(ln) <= bbox[2] + SIDE_OUTSIDE
+            and abs((ln.bbox[1] + ln.bbox[3]) / 2 - middle) <= SIDE_MIDDLE
+            and (m := CAPTION_NUMBER.fullmatch(ln.text))
+        ]
     if len(hits) == 1:
         ln, m = hits[0]
         return Caption(ln.text, f"{int(m['num'])} {m['sfx'] or ''}".strip())
@@ -618,12 +707,21 @@ def build_lot_pairs(cfg: LotConfig, client: IAClient, out: Path, root: Path = Pa
         page, urls[view] = ip.page_image(client, cfg.identifier, view)
         regions = detect_regions(page, [(ln.text, ln.bbox) for ln in lines])
         rejected.update(r.rejected for r in regions if r.rejected)
-        kept = [r for r in regions if not r.rejected]
+        kept = []
+        for r in regions:
+            if r.rejected:
+                continue
+            x0, _, x1, _ = r.bbox
+            if x0 <= 0.05 and x1 - x0 <= cfg.gutter_width:
+                rejected["gutter"] += 1
+                continue
+            kept.append(r)
         if not kept:
             empty_pages.append(view)
         for r in kept:
             next_top = min((o.bbox[1] for o in kept if o.bbox[1] > r.bbox[3]), default=1.0)
-            plate = Plate(view, r.bbox, r.score, read_caption(r.bbox, lines, next_top))
+            caption = read_caption(r.bbox, lines, next_top, cfg.side_captions)
+            plate = Plate(view, r.bbox, r.score, caption)
             assert plate.caption.text == "" or plate.caption.text in pages[view - 1].text
             plates.append(plate)
 
@@ -637,13 +735,25 @@ def build_lot_pairs(cfg: LotConfig, client: IAClient, out: Path, root: Path = Pa
         key = art.id if art else None
         if key and not why and not spans_of.get(key):
             why = "notice sans passage lié"
+        far = cfg.max_plate_distance
+        if key and not why and far and abs(plate.view - head_view[key]) > far:
+            why = f"numéro {plate.caption.label} : notice à plus de {far} vues de la planche"
+            key, art = None, None
         status = LinkStatus.unresolved if why else LinkStatus.machine_proposed
         candidates = [key] if key else []
         if not key:
             before = [a for a, v in head_view.items() if v <= plate.view]
             candidates = before[-1:]
         if art and not why:
-            expl = f"numéro {plate.caption.label} lu sous l'image, égal au numéro de la notice"
+            where = "sous l'image"
+            beside = any(
+                ln.text == plate.caption.text and _center(ln) > plate.bbox[2] - SIDE_INSIDE
+                for blk in pages[plate.view - 1].blocks
+                for ln in blk.lines
+            )
+            if cfg.side_captions and beside:
+                where = "à droite de l'image (planche en travers)"
+            expl = f"numéro {plate.caption.label} lu {where}, égal au numéro de la notice"
             if "number_from_sequence" in art.flags:
                 expl += " (numéro de la notice déduit de la séquence, non lu)"
             distances.append(abs(plate.view - head_view[key]))

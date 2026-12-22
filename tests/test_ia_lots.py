@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw
 from lesternowak import export
 from lesternowak import ia_djvu as ia
 from lesternowak import ia_lots as lots
-from lesternowak.alto import Line
+from lesternowak.alto import Line, Word
 from lesternowak.models import ArtworkRef, ImagePair, LinkStatus, Span
 from test_ia_numbered import ROOT
 
@@ -154,3 +154,55 @@ def test_sequence_inference_needs_an_exact_count():
     a.read_as, c.read_as = 1, 4  # un seul illisible pour deux numéros manquants
     lots.number_lots([a, b, c], 6)
     assert (a.number, b.number, c.number) == (1, None, 4)
+
+
+def test_side_caption_only_when_nothing_below():
+    box = (0.15, 0.15, 0.8, 0.8)
+    side = line("147", 0.47, x=0.85)
+    assert lots.read_caption(box, [side]).label is None
+    assert lots.read_caption(box, [side], side=True).label == "147"
+    assert lots.read_caption(box, [side, line("9", 0.82)], side=True).label == "9"
+
+
+def test_numbering_may_start_after_a_previous_part():
+    a, b, c = (lots.Lot(i, 0) for i in range(3))
+    b.read_as = 93
+    lots.number_lots([a, b, c], 6, 94, first_number=92)
+    assert [x.number for x in (a, b, c)] == [92, 93, 94]
+
+
+def test_noisy_number_needs_a_single_numeric_word_in_bounds():
+    cfg = lots.load_lot_config(CFG.with_name("doucet-1912-p2.yaml"))
+
+    def noisy(*words):
+        ws = [Word(t, (x - 0.02, 0.3, x + 0.02, 0.31)) for t, x in words]
+        ln = line(" ".join(w.text for w in ws), 0.3)
+        ln.words = ws
+        m = lots._noisy_number(cfg, ln)
+        return m and m["num"]
+
+    assert noisy(("100", 0.5), ("p00%°", 0.7)) == "100"
+    assert noisy(("|", 0.3), ("115", 0.5)) == "115"
+    assert noisy(("162", 0.5), ("170", 0.55)) is None  # deux nombres
+    assert noisy(("n°", 0.4), ("114.", 0.5)) is None  # renvoi
+    assert noisy(("24", 0.5)) is None  # hors du volume
+
+
+def test_dimensions_at_the_margin_and_plinth(tmp_path):
+    """Des mesures alignées à droite ne sont pas une annotation ; celles d'un socle ne font pas
+    une notice suspecte."""
+    cfg = lots.load_lot_config(CFG.with_name("doucet-1912-p2.yaml"))
+    cfg.first_page, cfg.last_page, cfg.last_number, cfg.first_number = 1, 1, 0, 1
+    page = [
+        ("COLLECTION JACQUES DOUCET", 500, 60),
+        ("DURAND", 500, 250),
+        ("(PIERRE)", 500, 290),
+        ("1", 500, 340),
+        ("Buste inventé.", 500, 380),
+        (DESCRIPTION, 500, 440),
+        ("Haut., 47 cent.", 800, 500),
+        ("Socle en marbre inventé.", 400, 560),
+        ("Haut., 8 cent.", 500, 620),
+    ]
+    (lot,) = lots.segment_lots(ia.parse_djvu(djvu_xml([page])), cfg)
+    assert (lot.number, lot.dimensions, lot.suspect) == (1, 1, False)

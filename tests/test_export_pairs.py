@@ -15,6 +15,7 @@ from lesternowak.models import (
     Decision,
     Evidence,
     ImagePair,
+    Link,
     LinkStatus,
     PageFigure,
     PageRef,
@@ -130,9 +131,11 @@ def verdict_file(root, rows, name="v.jsonl"):
     return path
 
 
-def run(root, d, verdicts=()):
+def run(root, d, verdicts=(), closed=()):
     out = root / "out"
-    report = export_pairs.export_pairs([d], list(verdicts), out, root / "cache", root)
+    report = export_pairs.export_pairs(
+        [d], list(verdicts), out, root / "cache", root, closed_list_files=list(closed)
+    )
     lines = (out / "pairs.jsonl").read_text().splitlines()
     return report, [json.loads(x) for x in lines], out
 
@@ -194,3 +197,79 @@ def test_altered_quote_is_refused(tmp_path):
     d = make(tmp_path, span_text="Texte inventé")
     with pytest.raises(export_pairs.ExportError, match="texte extrait"):
         run(tmp_path, d)
+
+
+def closed_setup(root):
+    """p1 `unresolved` sans œuvre ; la notice « 2 » (œuvre b) a le passage s1."""
+    d = make(root)
+    arts = [ArtworkRef(id="a", title="TITRE"), ArtworkRef(id="b", catalogue_number="2")]
+    export.write_jsonl(d / "artworks.jsonl", arts)
+    link = Link(
+        id="l",
+        artwork_id="b",
+        span_id="s1",
+        role="unclassified",
+        evidence=[Evidence(mechanism="m", quoted_heading="h", explanation="e")],
+        status=LinkStatus.machine_proposed,
+        rights=[],
+        run_id="r",
+    )
+    export.write_jsonl(d / "links.jsonl", [link])
+    pairs = export.read_jsonl(d / "pairs.jsonl", ImagePair)
+    pairs[1] = pairs[1].model_copy(update={"artwork_id": None, "span_ids": []})
+    export.write_jsonl(d / "pairs.jsonl", pairs)
+    return d
+
+
+def closed_file(root, rows, name="c.jsonl"):
+    path = root / name
+    path.write_text(
+        "".join(
+            json.dumps(
+                {
+                    "pair_id": pid,
+                    "candidates": ["1", "2"],
+                    "reader_a": a,
+                    "reader_b": b,
+                    "chosen_artwork": art,
+                    "verdict": "model_suggested" if art else "unresolved",
+                    "mechanism": "closed_list_by_plate_order",
+                }
+            )
+            + "\n"
+            for pid, a, b, art in rows
+        )
+    )
+    return path
+
+
+def test_closed_list_is_a_model_suggestion(tmp_path):
+    d = closed_setup(tmp_path)
+    # p0 est déjà prouvée par la règle : le choix du modèle ne la remplace pas
+    c = closed_file(tmp_path, [("pair_1", "2", "2", "b"), ("pair_0", "2", "2", "b")])
+    report, records, _ = run(tmp_path, d, closed=[c])
+    by_id = {r["pair_id"]: r for r in records}
+    assert by_id["pair_0"]["link_status"] == "machine_proposed"
+    assert by_id["pair_0"]["evidence"]["mechanism"] == "m"
+    got = by_id["pair_1"]
+    assert got["link_status"] == "model_suggested_closed_list"
+    assert got["artwork"]["number"] == "2" and got["passages"][0]["text"] == "Texte fictif"
+    assert got["evidence"]["mechanism"] == "closed_list_by_plate_order"
+    assert got["evidence"]["candidates"] == ["1", "2"]
+    assert (got["evidence"]["reader_a"], got["evidence"]["reader_b"]) == ("2", "2")
+    assert report["excluded"]["unresolved"] == 0
+
+
+def test_closed_list_without_agreement_stays_excluded(tmp_path):
+    d = closed_setup(tmp_path)
+    c = closed_file(tmp_path, [("pair_1", "none", "none", None)])
+    report, records, _ = run(tmp_path, d, closed=[c])
+    assert report["excluded"]["unresolved"] == 1
+    assert "pair_1" not in {r["pair_id"] for r in records}
+
+
+@pytest.mark.parametrize("row", [("pair_1", "1", "2", "b"), ("pair_1", "1", "1", "b")])
+def test_closed_list_inconsistent_choice_is_refused(tmp_path, row):
+    d = closed_setup(tmp_path)
+    with pytest.raises(export_pairs.ExportError):
+        run(tmp_path, d, closed=[closed_file(tmp_path, [row])])

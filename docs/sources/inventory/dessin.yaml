@@ -14,14 +14,19 @@ volumes:
     url: "https://archive.org/details/collectionjacque01douc"
     djvu_url: "https://archive.org/download/collectionjacque01douc/collectionjacque01douc_djvu.xml"
     evidence_url: "https://archive.org/metadata/collectionjacque01douc"
-    text_license_or_status: to_confirm
-    pd_status: unknown
+    text_license_or_status: public_domain_by_author_death
+    pd_status: yes
     pd_status_note: >-
+      2026-12-22, décision de l'agent principal : passé de unknown à yes une fois les deux dates lues sur
+      IdRef (Dacier 1952, Nicolle 1934), plus de 70 ans révolus ; le porteur peut revenir sur cette décision.
       laissé unknown par l'agent principal : la date de Nicolle n'est pas lue sur une notice d'autorité et
       une date de 1967 pour un É. Dacier reste à écarter. Base probable ci-dessous.
       2026-12-22 : Dacier 1876-04-04 - 1952-06-30 lu dans IdRef (PPN 034677925 ; BnF cb12540755b ;
       VIAF 27178833), aucun É. Dacier mort en 1967 en première page de résultats ; Nicolle : data.bnf.fr et
       IdRef en 503, non réessayés.
+      Plus tard le même jour (lot Doucet 2) : Nicolle 1871-06-01 - 1934-03-27 lu dans IdRef (PPN
+      136869807). La décision `unknown` de cette fiche n'est pas changée : à reprendre par l'agent
+      principal.
     pd_basis: >-
       notices signées à la page de titre (vue 13) par Émile Dacier (dessins) et Marcel Nicolle
       (pastels), seuls auteurs nommés. Dacier : 4 avril 1876 - 28 juin 1952 (notice d'autorité

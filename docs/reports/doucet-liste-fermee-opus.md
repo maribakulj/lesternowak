@@ -15,4 +15,4 @@
 - Limites : pas de pièges dans ce lot ; la fiabilité des lecteurs repose sur les lots précédents (26/26 pièges
   repérés). Trois images n'avaient qu'une seule candidate : test faible pour elles.
 
-Décisions (identifiants seulement) : `reports/images/doucet-closed-list-opus.jsonl`. Pas encore appliquées aux paires.
+Décisions (identifiants seulement) : `reports/images/doucet-closed-list-opus.jsonl`. Appliquées à l'export par `export-pairs --closed-list`.
