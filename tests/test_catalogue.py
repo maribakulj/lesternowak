@@ -509,3 +509,64 @@ def test_mixed_case_heading_and_head_matching_no_artist():
     )
     n1, n2 = cat.segment(pages, seg)
     assert n1.flags == n2.flags == ["artist_heading_conflict"]
+
+
+# --- numérotation désordonnée (classement par artiste) ------------------------------------------
+
+
+def test_unordered_numbering_starts_noise_merge_and_repeats():
+    seg = repo_seg("lille-1902")
+    assert seg.numbering == "unordered"
+    pages = pages_of(
+        [
+            [
+                "DURAND (Paul), Lille, 1830.",
+                "1857. Méd. 2e cl. 1861.",
+                "1. Achat à l'Exposition de Lille, 1866.",
+                "81. Un lac.",
+                "H. 1,73. — L. 2,50.",
+                "1103. Un port.",
+                "Il. 0,52. - L. 0,64.",
+                "112. Sans voisin ni dimensions.",
+                "90. Un bois.",
+                "II. 1,10.",
+                "91. Esquisse pour le même tableau.",
+                "CAROLUS-DURAN, Lille, 4 juillet 1837.",
+                "Biographie.",
+                "113. Une cour.",
+                "H. 0,33.",
+                "13 4. Une ferme.",
+                "H. 0,31.",
+                "81. Un autre lac.",
+                "H. 0,20.",
+            ]
+        ]
+    )
+    ns = cat.segment(pages, seg)
+    assert [n.catalogue_number for n in ns] == ["81", "1103", "90", "91", "113", "81"]
+    flagged = [n.catalogue_number for n in ns if "segmentation_uncertain" in n.flags]
+    assert flagged == ["81", "113", "81"]  # numéro répété et fusion de deux notices
+    assert [n.occurrence for n in ns if n.number == 81] == [1, 2]
+    assert ns[4].artist_heading.startswith("CAROLUS-DURAN")
+    assert not any("Biographie" in t for n in ns for t in texts(pages, n))
+
+
+def test_unordered_build_keeps_repeated_numbers(env, monkeypatch):
+    _, cfgp = env
+    cfg = {**CFG, "segmentation": {**CFG["segmentation"], "numbering": "unordered"}}
+    cfg["segmentation"]["dimension_line"] = r"^H\."
+    cfgp.write_text(yaml.safe_dump(cfg))
+    for v in range(2, 8):
+        monkeypatch.setitem(PAGES, v, [[f"{900 - 7 * v}. Paysage avec une rivière.", "H. 1,00."]])
+    monkeypatch.setitem(PAGES, 7, [["886. Autre grand paysage avec une rivière.", "H. 2,00."]])
+    rep, out, _ = run_build(env, server()[0])
+    arts = export.read_jsonl(out / "artworks.jsonl", cat.Artwork)
+    assert rep["notices"] == 6 and rep["useful_pages"] == 6 and rep["missing_numbers"] == 0
+    assert [a.artwork_local_id for a in arts if a.catalogue_number == "886"] == [
+        "fake-vol#886",
+        "fake-vol#886~2",
+    ]
+    assert {lk.status for lk in export.read_jsonl(out / "links.jsonl", Link)} == {
+        "machine_proposed",
+        "unresolved",
+    }

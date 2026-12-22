@@ -1,0 +1,52 @@
+# Lille, Palais des beaux-arts, section des peintres modernes (1902) : TEST DE GÉNÉRALISATION.
+# Règles d'intitulé reprises telles quelles de Berthomieu 1923 ; seuls changent le séparateur du
+# numéro et les folios. Écrit après lecture des pages 30-38 du texte brut seulement, gelé avant mesure.
+# Après une première mesure (10 départs sur ~400) : `numbering: unordered`, ajusté sur les pages
+# d'indice 0 à 38 du texte brut seulement ; les suivantes restent réservées à la mesure.
+# Volume limité aux 70 premières pages utiles : la suite reste non lue (mesure d'une correction).
+id: lille-1902-peintres-modernes
+source: gallica
+ark: bpt6k6226895b
+route: gallica_alto
+type: museum_catalogue
+language: fre
+rights_sheet: docs/sources/inventory/gallica.yaml
+referential: null
+pages:
+  mode: auto
+  max_pages: 70
+segmentation:
+  notice_start: '^\s*(?:[•·■▪*]\s*)?(?P<number>\d{1,4})(?:\s*(?P<suffix>bis|ter)\b)?\s*\.\s+(?=\S)'
+  max_gap: 5
+  first_max: 5
+  # œuvres rangées par artiste, numéros dans le désordre : départs confirmés par la structure
+  numbering: unordered
+  # « H. 1,73. — L. 2,50. », OCR « Il. 0,52 », « II. 1,10. »
+  dimension_line: '^\W{0,3}(?:[A-Za-z]\s+)?(?:T\.\s*)?(?:H|Il|II|ll)\s*\.?\s*\d+\s*[,.]\s*\d'
+  # dates des carrières et provenances numérotées par l'OCR
+  noise_line: '^\s*(?:1[6-9]\d\d\s*\.|\d{1,4}\s*\.\s+(?:\d|(?:Achat|Legs|Envoi|Salon|Méd|Rap|Membre)\b|Don (?:de|d[’''])))'
+  dimension_window: 5
+  neighbor_lines: 40
+  # NOM (prénom), 0-2 caractères parasites tolérés ; section des inconnus : siècle
+  artist_heading: '^(?:[^A-Za-zÀ-ÿ(]{0,2}(?!(?:(?! dits? )[^(])*[a-zà-ÿ](?:(?! dits? )[^(])*[a-zà-ÿ](?:(?! dits? )[^(])*[a-zà-ÿ])(?=[a-z]{0,2}[A-ZÉÈÀÂÊÎÔÛÇÙÏÄÖÜË])(?=[^(]*[A-ZÉÈÀÂÊÎÔÛÇÙÏÄÖÜË]{3})[a-zA-ZÉÈÀÂÊÎÔÛÇÙÏÄÖÜË][A-Za-zA-ZÉÈÀÂÊÎÔÛÇÙÏÄÖÜË’'' -]{2,},?\s*\([^)]*(?:\)|-\s*$)|[A-ZÉÈÀÂÊÎÔÛÇÙÏÄÖÜ]{3,}(?:[- ][A-ZÉÈÀÂÊÎÔÛÇÙÏÄÖÜ]{2,})*,\s+[A-ZÉÈ][a-zé][^.;0-9]{0,40},\s+(?:\d{1,2}(?:er)?\s+\S{3,10}\s+)?1[78]\d\d\b|\W{0,2}[A-ZÉÈÀÂÊÎÔÛÇÙÏÄÖÜ]{3,}\.?\s*[—–-]\s*Voir\b|\W{0,2}(?:[XVI]{2,6}\s?[ep"o]?\.?\s?si[eè]cle(?=\s*(?:[.(ï]|$))|si[eè]cle(?=\s*(?:\([^)]*\))?\s*\.?\s*$))|\W{0,2}INCONNUS\W*$)'
+  heading_reference: '[—–-]\s*Voir\b'
+  # intitulés abîmés ou sans parenthèse : au bord gauche, suivis d'un corps d'intitulé
+  margin_heading:
+    shapes:
+      - '^(?=[^(]{0,40}\()(?:(?![^(]*[a-zà-ÿ]{3})|(?=[^(]*[A-ZÉÈÀÂÊÎÔÛÇÙÏÄÖÜ]{3}))[^(]{0,40}\(\s*[a-z]?[A-ZÉÈ][a-zéèëïâîôûç]+[^)]*(?:\)\s*(?:[.,(]|d[ait]\b|le\b|$)|-\s*$)'
+      - '^[\W_]{0,3}[A-ZÉÈÀÂÊÎÔÛÇÙÏÄÖÜ][A-ZÉÈÀÂÊÎÔÛÇÙÏÄÖÜ’'' -]{3,}[.,]\s+(?:[A-ZÉÈÀÂÊÎÔÛÇÙÏÄÖÜ][a-zé][^.]{0,40}?\b1[0-9oOiIlSGB]{3}\b|[Nn]é\b|peintre)'
+    readable: '^[^(]{0,40}[A-ZÉÈÀÂÊÎÔÛÇÙÏÄÖÜ]{3}'
+    cue: '[ÉE]l[èe]ve|[Pp]eintre|[ÉE]cole|\b1[0-9oOiIlSGB]{3}\b'
+    cue_lines: 3
+    after: '^\W{0,3}(?:Don|Legs|Galerie|Envoi|Acheté|Acquis|Collection)\b'
+    unreadable: '(?s)^(?![a-zé])(?=.{0,120}?\b\d{1,2}\s+\S{3,10}\s+1[0-9oOiIl]{3}\b).*?[ÉE]l[èe]ve\s+d'
+  skip_lines:
+    - '^\s*\d{1,3}\s+[A-ZÉÈÀÂÊÎÔÛÇÙÏÄÖÜ][A-ZÉÈÀÂÊÎÔÛÇÙÏÄÖÜ''’ .()-]{3,}\s*$'  # en-tête « folio NOM »
+    - '^\W*\d{1,3}\W*$'  # folio « — 21 - »
+    - '^\s*\d{1,3}\s*$'
+quality:
+  min_letter_share: 0.6
+  exempt:  # lignes de dimensions (peu de lettres par nature)
+    - '^\s*(?:T\.\s*)?H\w*\.?\s*[\w,. ]{1,12}\s*[-–—;.]\s*L\w*\.?'
+figures:
+  min_area: 0.02
