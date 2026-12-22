@@ -92,3 +92,39 @@ Berthomieu : numéros mal lus (« 1"92 »), dont les notices manquent ; noms gar
 17 notices sans artiste (l'intitulé d'Albani précède la première page traitée) et n° 31 absent.
 L'écran de vérification n'affiche pas encore les drapeaux (`no_analysis`, `attribution_qualified`).
 La prochaine mesure utile est sur un volume jamais utilisé pour les réglages.
+
+# Volume jamais vu : Lille 1902 (peintres modernes)
+
+Même lecteur (modèle), même méthode, texte OCR sans les scans. Étiquettes :
+`reports/peinture/model-labels-sample-3-lille.jsonl`.
+
+**Les règles ne se sont pas transposées sans changement.** Avant toute mesure, il a fallu :
+1. un ajout de code : numéros dans le désordre (`segmentation.numbering: unordered`, départ confirmé par la
+   ligne de dimensions). Sans lui, 10 départs retenus sur 451 candidats ;
+2. une fiche de config : séparateur du numéro, folios, motifs de dimensions et de carrière, une forme
+   d'intitulé sans parenthèse, quelques majuscules accentuées ;
+3. la tolérance d'un manifeste IIIF absent (404), sans effet sur l'extraction.
+
+Ces choix ont été faits sur les pages 0–38 du texte brut (vues ≤ 50), puis gelés (tag local
+`lille-1902-gel-avant-mesure`, `2312de9`). La mesure porte sur les vues 51–98, jamais affichées avant le tirage.
+70 pages utiles traitées sur 142 : la fin du volume reste **non lue**, pour mesurer une correction.
+
+| Tirage (30 liens chacun) | Passage juste | Artiste : juste / abstention / faux | Numéro faux | Analytique |
+|---|---|---|---|---|
+| A : tous les liens proposés (graine 20261224) | 30/30 [0,89–1,00] | 29 / 1 / 0 | 2 | 7/30 |
+| B : passages non marqués `no_analysis` (graine 20261225) | 30/30 [0,89–1,00] | 30 / 0 / 0 | 1 | 27/30 |
+
+- **Drapeau `no_analysis`** (tirage A) : 21 marqués avec raison, 1 à tort, 2 oubliés.
+- **Notices manquées** : 5 sur 142 (nos 192, 278, 442, 1155, 1182), à cause d'un caractère parasite avant ou après
+  le numéro, ou d'un triptyque sans ligne de dimensions ordinaire. Compte fondé sur les lignes de dimensions :
+  une notice sans dimensions et au numéro illisible échappe à ce contrôle. Trois manquent sans polluer
+  leurs voisines ; les deux autres (278 et 1155) sont absorbées par le n° 277, dont les liens sont `unresolved`.
+- **Numéros faux** : au moins 4 notices sur 137 (repérées par la suite des numéros, non contrôlées une à une). « l338 » lu 1338 au lieu de 338 ; 06, 07 et 08 (Flandrin), dont le premier
+  chiffre manque, probablement 306 à 308. Le passage et le titre sont justes, mais une concordance par numéro
+  échouerait. Rien ne le signale aujourd'hui.
+- **Artiste absent** : les trois notices Flandrin (intitulé lu « PLANDRIN CJEAN-HIPPOLYTE) »).
+- **Contenu** : descriptions courtes (médiane 20 mots), surtout iconographiques. Utilisables sur les 70 pages :
+  200 passages pour 155 œuvres (compte automatique).
+
+Limites : un volume, un seul lecteur, qui a aussi écrit la fiche ; OCR de bonne qualité et notices très
+régulières, donc un cas plutôt favorable.

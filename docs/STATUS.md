@@ -11,7 +11,12 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
   vide, volume à écarter). Met : 166 fiches rattachées. Drapeau `no_analysis` pour les titres et crédits seuls.
 - **File de vérification** : régénérée sans Villot 1849
   (`data/review/queue-all.jsonl`, 4 933 éléments dont 740 à l'aveugle).
-- **Prochain pas** : mesurer sur un volume jamais utilisé pour les réglages ; confirmation humaine d'un échantillon.
+- **Volume jamais vu (Lille 1902)** : il a fallu un mode de numérotation et une fiche de config ; ensuite, sur des
+  pages non lues, passages justes 60/60, aucun artiste faux (1 abstention), 5 notices manquées sur 142, au moins 4 numéros
+  faux sur 137 non signalés. 200 passages utilisables (155 œuvres) sur 70 pages. **Pages après la vue 98 réservées :
+  ne pas les lire avant une nouvelle mesure.** Lille n'est pas encore dans la file de vérification.
+- **Prochain pas** : signaler les numéros douteux et tolérer un caractère parasite autour du numéro, puis mesurer sur la
+  fin de Lille ; confirmation humaine d'un échantillon.
 - **Conteneur renouvelé le 2026-12-14** : `data/` perdu ; seule la tranche Terracottas est
   régénérée. Reconstruit le jour même : Villot 1875, Villot 1849, Berthomieu, Rococo, Delteil, puis
   (voie CSV officielle, sans API) référentiel Met, **Met 1926** (1 511 notices, 1 753 liens, 135
