@@ -29,3 +29,34 @@ Lecture :
 Vérification humaine réduite : `data/review/queue-terracottas-reduced.jsonl`, 70 éléments = les
 40 désaccords + 30 accords tirés au hasard (graine 20261214) pour mesurer la fiabilité de la
 pré-annotation elle-même.
+
+## Seconde lecture par un modèle (2026-12-22) et correction des chiffres
+
+À la demande du porteur, l'assistant a relu lui-même les 48 paragraphes et réétiqueté les 122 couples.
+Étiquettes des deux lectures (identifiants seuls, statut `model_suggested`, **pas un gold**) :
+`reports/j2/terracottas-model-labels.jsonl`.
+
+Accord entre les deux lectures : relation 96 % (kappa 0,95) ; fonction 98 % (kappa 0,97) ; `about` ou
+non : 100 %. Les 5 écarts portent sur deux paragraphes et ne touchent aucun `about`.
+**Limites :** les deux lecteurs sont des modèles de la même famille, leurs erreurs peuvent être communes.
+La seconde lecture n'est pas pleinement indépendante : l'assistant a conçu les règles B1/B2 et avait lu
+le résumé des cas difficiles de la première. Cet accord mesure la constance, pas la justesse.
+
+**Correction.** Le tableau ci-dessus inclut les 9 couples des sections « Description », justes par
+construction (règle E1, inchangée par le J2) : il surestime B1 et B2. Sur les seules discussions de
+groupe (113 couples, mêmes résultats avec les deux lectures pour B1 et B2 `about`) :
+
+| Règle | Précision `about` [Wilson 95 %] | Rappel |
+|---|---|---|
+| B0 | 0,24 [0,17–0,33] | 1,00 |
+| B1 | 0,92 (12/13) [0,67–0,99] | 0,44 (12/27) |
+| B2, liens `about` seuls | 0,82 (14/17) [0,59–0,94] | 0,52 (14/27) |
+
+Erreurs de B2 `about` contre la seconde lecture :
+- 3 faux positifs : 2 par continuité (sur 4 liens de continuité), 1 par « the poet » générique ;
+- 13 manqués : 6 « the two sirens » / « the sirens » classés `group` alors que le guide les compte
+  `about` pour cats. 2 et 3 ; 1 « the group » ; 6 abstentions, dont « the Getty Orpheus »,
+  « the Orpheus figure », « the Getty figure » absents du lexique.
+
+Corriger le lexique d'après ces erreurs puis remesurer ici serait une mesure sur données d'ajustement :
+il faudra un autre catalogue à discussions de groupe pour confirmer.
