@@ -5,6 +5,9 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
 
 ## Où on en est (2026-12-22)
 
+- **Export (2026-12-22, 19 h 30)** : **3 588 paires, 39 volumes** (Daumier t.27-29, Barye, Carpeaux, Rodin, Huet :
+  78/80 justes, 16/16 pièges). Série Delteil couverte pour tous les tomes repérés d'artistes morts avant 1956.
+  Essai de liaison par la légende OCR écarté (0 paire). 3 162 images `unresolved` restent le principal gisement.
 - **Export (2026-12-22, 19 h)** : **3 086 paires, 32 volumes** (Daumier t.23-26 ajoutés : 76/80 justes, 1 fausse,
   16/16 pièges, deux lecteurs Sonnet comparant légende imprimée et légende citée). 2 232 paires `unresolved` restent
   hors export (abstention : numéro non lu, mise en page ambiguë).
