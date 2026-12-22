@@ -43,3 +43,14 @@ En-tête lu au-dessus de l'image, numérotation trouée : proposer si rien ne s'
 sur la même page ou en tête de la suivante. Résultat : **+17 paires** sur 3 300 (non relues) ; 570 refus parce que le
 numéro suivant n'est lu que deux pages plus loin ou au-delà, ce qui laisse réellement la place à une notice non lue.
 Code non conservé. Les 498 paires jugées justes n'étaient pas touchées.
+
+## Liste fermée : Sonnet comparé à Opus (2026-12-22)
+
+Lot Doucet p2 déjà traité par deux lecteurs Opus (50 planches non lues + 6 pièges où la bonne notice est retirée),
+redonné à un lecteur Sonnet avec la même consigne (accord positif, jamais par élimination).
+
+- Pièges : **6/6** répondus `none`.
+- Sur les 44 planches tranchées par les deux Opus : **43 même notice, 0 autre notice**, 1 abstention (`none`).
+- Sur les 6 planches non tranchées par Opus : Sonnet s'abstient aussi (5 `none`, 1 `unsure`).
+
+Conclusion : la liste fermée peut être confiée à deux lecteurs Sonnet, pièges obligatoires, Opus en recours.
