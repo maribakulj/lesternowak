@@ -40,3 +40,76 @@ volumes:
         d'avis non relues image par image ; numérisation du Philadelphia Museum of Art.
       evidence_url: "https://archive.org/metadata/collectionjacque02unse"
       checked_at: 2026-12-22
+
+  - id: hurll-rembrandt-1899
+    platform: internet_archive
+    title: "Rembrandt: a collection of fifteen pictures and a portrait of the painter (Riverside Art Series)"
+    creator: "Hurll, Estelle May (1863-1924)"
+    date: "1899"
+    date_note: "métadonnée Internet Archive (Boston, Houghton Mifflin) ; tampon de bibliothèque de 1900 (vue 19)"
+    type: art_book
+    language: eng
+    url: "https://archive.org/details/rembrandtcollect00hurl_0"
+    djvu_url: "https://archive.org/download/rembrandtcollect00hurl_0/rembrandtcollect00hurl_0_djvu.xml"
+    evidence_url: "http://id.loc.gov/authorities/names/nr95022025"
+    text_license_or_status: public_domain
+    pd_status: yes
+    pd_basis: >-
+      E. M. Hurll, seule autrice : notice d'autorité de la Library of Congress nr95022025, vedette
+      « Hurll, Estelle M. (Estelle May), 1863-1924 », lue le 2026-12-22 par
+      https://id.loc.gov/authorities/names/suggest2?q=Hurll%2C%20Estelle ; concordant : métadonnée
+      Internet Archive. Morte depuis plus de 70 ans (CPI, art. L. 123-1). Limites : BnF sans notice
+      à ce nom (SRU, 0 résultat), VIAF refusé (Cloudflare), IdRef sans réponse ; les textes cités
+      (Genèse, Fromentin, poètes) restent ceux de leurs auteurs.
+    image_source: "planches imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        reproductions photomécaniques de 1899 de tableaux et d'eaux-fortes de Rembrandt (mort en
+        1669). Reproduction fidèle d'une œuvre visuelle du domaine public : aucun droit nouveau
+        sauf création originale (directive (UE) 2019/790, art. 14). Crédits lus sur les planches et
+        à la table (vues 5-6) : « Fr. Hanfstaengl, Photo. » ou « Maison Ad. Braun & Cie., Photo. »
+        pour les tableaux, « Photographed from original etching » (sans nom) pour les eaux-fortes,
+        gravure John Andrew & Son. Ce sont des raisons sociales ; en lecture la plus prudente
+        (personnes), Franz Hanfstaengl (1804-1877, BnF cb14476367d) et Adolphe Braun (1812-1877,
+        BnF cb12216340h) sont morts depuis plus de 70 ans, et la publication a plus de 70 ans
+        (œuvre collective ou anonyme, CPI, art. L. 123-3). Limites : opérateurs des maisons non
+        recherchés ; fichier numérisé par l'université de Toronto.
+      evidence_url: "https://catalogue.bnf.fr/ark:/12148/cb14476367d"
+      checked_at: 2026-12-22
+
+  - id: hurll-millet-1900
+    platform: internet_archive
+    title: "Jean François Millet: a collection of fifteen pictures and a portrait of the painter (Riverside Art Series)"
+    creator: "Hurll, Estelle May (1863-1924)"
+    date: "1900"
+    date_note: "mention « Copyright, 1900, by Houghton, Mifflin & Co. » (vue 8) et métadonnée Internet Archive"
+    type: art_book
+    language: eng
+    url: "https://archive.org/details/jeanfranoismil00hurl"
+    djvu_url: "https://archive.org/download/jeanfranoismil00hurl/jeanfranoismil00hurl_djvu.xml"
+    evidence_url: "http://id.loc.gov/authorities/names/nr95022025"
+    text_license_or_status: public_domain
+    pd_status: yes
+    pd_basis: >-
+      E. M. Hurll, seule autrice : notice d'autorité de la Library of Congress nr95022025
+      (1863-1924), lue le 2026-12-22 par
+      https://id.loc.gov/authorities/names/suggest2?q=Hurll%2C%20Estelle ; morte depuis plus de
+      70 ans (CPI, art. L. 123-1). Limite : les textes et vers cités dans les chapitres restent ceux
+      de leurs auteurs, dont les dates n'ont pas été vérifiées une à une (notamment Edwin Markham,
+      1852-1940 selon l'usage courant, non lu sur notice).
+    image_source: "planches imprimées dans le volume ; pas de référentiel externe"
+    checked_at: 2026-12-22
+    book_images:
+      pd_status: yes
+      pd_basis: >-
+        reproductions photomécaniques de 1900 d'œuvres de Jean-François Millet (mort en 1875).
+        Reproduction fidèle d'une œuvre visuelle du domaine public : aucun droit nouveau sauf
+        création originale (directive (UE) 2019/790, art. 14). Crédits lus sur les planches :
+        « From a carbon print by Braun, Clement & Co. » (raison sociale) et gravure John Andrew &
+        Son ; aucun photographe personne nommé. Publication de plus de 70 ans (œuvre collective ou
+        anonyme, CPI, art. L. 123-3) ; Adolphe Braun, fondateur, mort en 1877 (BnF cb12216340h).
+        Limites : opérateurs de la maison non recherchés ; numérisation de Brigham Young University.
+      evidence_url: "https://catalogue.bnf.fr/ark:/12148/cb12216340h"
+      checked_at: 2026-12-22

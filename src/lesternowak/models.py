@@ -201,6 +201,7 @@ PassageCategory = Literal[
     "describes",  # ce qu'on voit, ou le sujet représenté
     "comments",  # jugement, histoire, création de la planche
     "states",  # description d'un état
+    "biography",  # vie de l'artiste ou du modèle
     "provenance_sale",  # collections, ventes, prix, tirages, sort du cuivre
     "reference",  # renvois, copies, reproductions, bibliographie, dimensions
     "noise",  # OCR illisible, fragment

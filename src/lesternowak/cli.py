@@ -418,10 +418,20 @@ def cmd_build(args) -> int:
 def cmd_ia_build(args) -> int:
     import yaml
 
-    from lesternowak import ia_djvu, ia_lots, ia_numbered, ia_plates
+    from lesternowak import ia_chapters, ia_djvu, ia_lots, ia_numbered, ia_plates
     from lesternowak.referentials import iter_cache
 
     route = yaml.safe_load(args.catalogue.read_text("utf-8")).get("route")
+    if route == ia_chapters.ROUTE:
+        chapters = ia_chapters.load_chapter_config(args.catalogue)
+        client = ia_djvu.IAClient(cache_root=args.cache)
+        try:
+            report = ia_chapters.build_chapter_volume(chapters, client, args.out)
+        except ia_djvu.IAStop as e:
+            print(f"ARRÊT Internet Archive : {e}", file=sys.stderr)
+            return 3
+        print(json.dumps(report, ensure_ascii=False))
+        return 0
     if route == ia_lots.ROUTE:
         lots = ia_lots.load_lot_config(args.catalogue)
         client = ia_djvu.IAClient(cache_root=args.cache)
@@ -465,13 +475,16 @@ def cmd_ia_build(args) -> int:
 def cmd_pairs(args) -> int:
     import yaml
 
-    from lesternowak import ia_djvu, ia_lots, ia_numbered, ia_plates, image_pairs
+    from lesternowak import ia_chapters, ia_djvu, ia_lots, ia_numbered, ia_plates, image_pairs
 
     route = yaml.safe_load(args.catalogue.read_text("utf-8")).get("route")
     if route == ia_lots.ROUTE:
         cfg, build = ia_lots.load_lot_config(args.catalogue), ia_lots.build_lot_pairs
     elif route == ia_plates.ROUTE:
         cfg, build = ia_plates.load_plate_config(args.catalogue), ia_plates.build_plate_pairs
+    elif route == ia_chapters.ROUTE:
+        cfg = ia_chapters.load_chapter_config(args.catalogue)
+        build = ia_chapters.build_chapter_pairs
     else:
         cfg, build = ia_numbered.load_numbered_config(args.catalogue), image_pairs.build_pairs
     client = ia_djvu.IAClient(cache_root=args.cache)

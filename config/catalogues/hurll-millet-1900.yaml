@@ -1,0 +1,36 @@
+# Estelle M. Hurll, Jean François Millet (Riverside Art Series, 1900). Internet Archive (Brigham
+# Young University). Même disposition que hurll-rembrandt-1899. L'introduction n'est pas reliée.
+id: hurll-millet-1900
+source: internet_archive
+identifier: jeanfranoismil00hurl
+route: ia_djvu_chapters
+type: art_book
+language: eng
+rights_sheet: docs/sources/inventory/peinture_sculpture.yaml
+pages:
+  first: 27    # chapitre I
+  last: 120    # fin du chapitre XVI ; vue 121 : vocabulaire
+entries:
+  catalogue: Hurll, Millet, 1900
+segmentation:
+  footnote: '^[\^1] ?(In |See |Like |For |Compare |The title|From |Pierre |St\. )'
+  extra_plate_pages: [6]   # frontispice, titré du nom du peintre : pas du titre du chapitre XVI
+  min_chars: 20
+
+# mêmes règles que Rembrandt, sans les noms propres au volume
+passage_triage:
+  - {name: noise_too_short, category: noise, max_letters: 4}
+  - {name: noise_symbols, category: noise, max_letter_share: 0.45}
+  - {name: footnote, category: reference, section: footnote}
+  - name: quotation
+    category: reference
+    pattern: '^\W{0,3}[“"‘]'
+  - name: visual_description
+    category: describes
+    pattern: "(?i)\\b(in (this|the|our) (picture|painting|drawing)|(the|our) (picture|illustration) (represents|shows|illustrates)|we (see|may see)|(his|her) (face|eyes|hands?|head) |(he|she) (wears|holds|stands|sits|kneels))\\b"
+  - name: biography
+    category: biography
+    pattern: '(?i)\b(Millet (was born|married|died|removed|lived)|his (wife|marriage|childhood|boyhood)|18[1-7]\d)\b'
+  - name: judgment
+    category: comments
+    pattern: '(?i)\b(Millet|artist|painter|master(piece)?|picture|painting|drawing|composition)\b'

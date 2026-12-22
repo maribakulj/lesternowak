@@ -5,6 +5,18 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
 
 ## Où on en est (2026-12-22)
 
+- **Hurll, Rembrandt 1899 et Millet 1900, peinture et estampe en anglais, quatrième disposition (2026-12-22,
+  non relu)** : voie `ia_djvu_chapters` (planche titrée hors texte + chapitre titré ; `plate_title` : égalité des
+  deux titres après normalisation, sinon `unresolved`). `config/catalogues/hurll-{rembrandt-1899,millet-1900}.yaml`,
+  `data/slices/hurll-*`. Rembrandt : 15 planches, 11 `machine_proposed`, 4 `unresolved` (3 légendes sans OCR, 1
+  « PORTRAIT OI' SASKJA ») ; 158 passages dans les paires (28 `describes`, 22 `comments`, 14 `biography`, 6
+  `reference`, 88 `unclassified`) ; frontispice absent de la numérisation. Millet : 16 images, 9
+  `machine_proposed`, 7 `unresolved` (6 planches en travers à légende non lue, frontispice titré du nom du
+  peintre) ; 121 passages (26, 31, 2, 10, 52). Export d'essai : 20 paires, droits `allow` (texte : Hurll
+  1863-1924, Library of Congress nr95022025 ; images : art. 14, maisons Hanfstaengl et Braun). Limites : un
+  paragraphe à cheval sur deux pages donne deux passages ; bruit de marge dans l'OCR ; récits (Bible) non
+  classés ; aucune lecture par modèles (`verify-pack`), contrôle à l'œil d'un agent sur la planche-contact.
+  Non-régression : 138/13, 83/1, 64/37, 46/49, 42/50, 75/26.
 - **Export v0 mis à jour (2026-12-22, fin de journée)** : 6 volumes, Hill 1909 (sculptures, anglais) ajouté ; liste
   fermée Doucet p2 (44 accords, 6/6 pièges « aucune ») ; Hill 60/60 justes, Doucet p2 25/25, Degas 41/45 selon deux
   lecteurs Opus. Rapports `docs/reports/*-opus.md`. Commande d'export dans `data/exports/pairs-v0/export_report.json`.
