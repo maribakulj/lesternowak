@@ -5,6 +5,10 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
 
 ## Où on en est (2026-12-22)
 
+- **Export (2026-12-22, fin de soirée)** : **2 469 paires, 27 volumes** (sept volumes Delteil de plus : Leheutre,
+  Daubigny, Géricault, Leys, De Braekeleer, Ensor, Besnard ; 106/110 justes, 22/22 pièges, deux lecteurs Sonnet).
+  Rejet des écritures (lettrages, pages de texte, registres) ajouté. Raffaëlli construit mais hors export (passages
+  possiblement décalés sur pages à deux colonnes). 1 832 paires restent `machine_proposed`.
 - **Export (2026-12-22, nuit)** : **1 912 paires, 20 volumes** (six tomes Delteil de plus : Lautrec, Goya, Pissarro,
   Daumier ×2, Frélaut). Voie numérotée corrigée à l'échelle (reprise de séquence, bandes de bord, 4 chiffres).
   Nouveau protocole : échantillon + pièges lus par deux lecteurs Sonnet (`docs/reports/lecteurs-moins-chers.md`) ;
