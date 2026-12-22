@@ -12,3 +12,4 @@
   droite alors que la notice dit à gauche.
 
 Décisions (identifiants) : `reports/images/doucet2-closed-list-opus.jsonl`.
+- 2026-12-22 : décision retirée pour `pair_cb6e120d2665` (vue 81, découpe vierge ; verdict `unresolved` des deux lecteurs), la découpe n'existant plus après le rejet des régions vides.

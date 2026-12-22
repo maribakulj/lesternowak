@@ -5,6 +5,10 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
 
 ## Où on en est (2026-12-22)
 
+- **Export (2026-12-22, soir)** : **595 paires, 14 volumes** (Delteil ×3, Doucet ×2, Hill, Hurll ×8) ; 411 lues par
+  deux lecteurs Opus (326 jugées justes, 85 par liste fermée), 166 non relues (surtout Meryon), 18 non tranchées.
+  Voie chapitres corrigée après l'essai sur six volumes Hurll (6 paires fautives sur 43 avant correction ; 52/52 justes
+  après, 8/8 pièges). Série Delteil (tomes supplémentaires) en cours.
 - **Hurll, Rembrandt 1899 et Millet 1900, peinture et estampe en anglais, quatrième disposition (2026-12-22,
   non relu)** : voie `ia_djvu_chapters` (planche titrée hors texte + chapitre titré ; `plate_title` : égalité des
   deux titres après normalisation, sinon `unresolved`). `config/catalogues/hurll-{rembrandt-1899,millet-1900}.yaml`,
