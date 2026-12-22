@@ -5,6 +5,11 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
 
 ## Où on en est (2026-12-22)
 
+- **Export (2026-12-22, nuit)** : **1 912 paires, 20 volumes** (six tomes Delteil de plus : Lautrec, Goya, Pissarro,
+  Daumier ×2, Frélaut). Voie numérotée corrigée à l'échelle (reprise de séquence, bandes de bord, 4 chiffres).
+  Nouveau protocole : échantillon + pièges lus par deux lecteurs Sonnet (`docs/reports/lecteurs-moins-chers.md`) ;
+  série Delteil 110/120 justes, 3 fausses (surtout des images qui ne sont pas des œuvres), 24/24 pièges.
+  1 366 paires restent `machine_proposed` (non lues une à une), avec une erreur estimée par volume dans les rapports.
 - **Export (2026-12-22, soir)** : **595 paires, 14 volumes** (Delteil ×3, Doucet ×2, Hill, Hurll ×8) ; 411 lues par
   deux lecteurs Opus (326 jugées justes, 85 par liste fermée), 166 non relues (surtout Meryon), 18 non tranchées.
   Voie chapitres corrigée après l'essai sur six volumes Hurll (6 paires fautives sur 43 avant correction ; 52/52 justes
