@@ -5,6 +5,9 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
 
 ## Où on en est (2026-12-22)
 
+- **Export (2026-12-22, 18 h)** : **2 590 paires, 28 volumes** (Raffaëlli ajouté après correction des pages à deux
+  colonnes : texte de la colonne voisine retiré de 163 notices, dont 7 paires que les lecteurs avaient jugées justes,
+  limite des lecteurs notée dans `docs/reports/delteil-serie2-verification-sonnet.md`).
 - **Export (2026-12-22, fin de soirée)** : **2 469 paires, 27 volumes** (sept volumes Delteil de plus : Leheutre,
   Daubigny, Géricault, Leys, De Braekeleer, Ensor, Besnard ; 106/110 justes, 22/22 pièges, deux lecteurs Sonnet).
   Rejet des écritures (lettrages, pages de texte, registres) ajouté. Raffaëlli construit mais hors export (passages
