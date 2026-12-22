@@ -37,7 +37,7 @@ segmentation:
     lines: 3
   neighbor_lines: 40
   # NOM (prénom), 0-2 caractères parasites tolérés ; section des inconnus : siècle
-  artist_heading: '^(?:[^A-Za-zÀ-ÿ(]{0,2}(?!(?:(?! dits? )[^(])*[a-zà-ÿ](?:(?! dits? )[^(])*[a-zà-ÿ](?:(?! dits? )[^(])*[a-zà-ÿ])(?=[a-z]{0,2}[A-ZÀ-ÖØ-ÞŒÆŸË])(?=[^(]*[A-ZÀ-ÖØ-ÞŒÆŸË]{3})[a-zA-ZÀ-ÖØ-ÞŒÆŸË][A-Za-zA-ZÀ-ÖØ-ÞŒÆŸË’'' -]{2,},?\s*\([^)]*(?:\)|-\s*$)|[A-ZÀ-ÖØ-ÞŒÆŸ]{3,}(?:[- ][A-ZÀ-ÖØ-ÞŒÆŸ]{2,})*,\s+[A-ZÀ-ÖØ-ÞŒÆŸ][a-zé][^.;0-9]{0,40},\s+(?:\d{1,2}(?:er)?\s+\S{3,10}\s+)?1[78]\d\d\b|\W{0,2}[A-ZÀ-ÖØ-ÞŒÆŸ]{3,}\.?\s*[—–-]\s*Voir\b|\W{0,2}(?:[XVI]{2,6}\s?[ep"o]?\.?\s?si[eè]cle(?=\s*(?:[.(ï]|$))|si[eè]cle(?=\s*(?:\([^)]*\))?\s*\.?\s*$))|\W{0,2}INCONNUS\W*$)'
+  artist_heading: '^(?:[^A-Za-zÀ-ÿ(]{0,2}(?!(?:(?! dits? )[^(])*[a-zà-ÿ](?:(?! dits? )[^(])*[a-zà-ÿ](?:(?! dits? )[^(])*[a-zà-ÿ])(?=[a-z]{0,2}[A-ZÀ-ÖØ-ÞŒÆŸË])(?=[^(]*[A-ZÀ-ÖØ-ÞŒÆŸË]{3})[a-zA-ZÀ-ÖØ-ÞŒÆŸË][A-Za-zA-ZÀ-ÖØ-ÞŒÆŸË’'' -]{2,},?\s*\([^)]*(?:\)|-\s*$)|[A-ZÀ-ÖØ-ÞŒÆŸ]{3,}(?:[- ][A-ZÀ-ÖØ-ÞŒÆŸ]{2,})*,\s+[A-ZÀ-ÖØ-ÞŒÆŸ][a-zé][^.;0-9]{0,40},\s+(?:\d{1,2}(?:er)?\s+\S{3,10}\s+)?1[78]\d\d\b|\W{0,2}[A-ZÀ-ÖØ-ÞŒÆŸ]{3,}\.?\s*[—–-]\s*Voir\b|\W{0,2}(?:[XVI]{2,6}\s?[ep"o]?\.?\s?si[eè]cle(?=\s*(?:[.(ï]|$))|si[eè]cle(?=\s*(?:\([^)]*\))?\s*\.?\s*$))|\W{0,2}INCONNUS\W*$|\W{0,2}(?:Inconnue?s?|INCONNUE?S?|Anonymes?|ANONYMES?)\s*[.,]?\s*(?:[—–-]\s*)?[XVI]{2,6}\s?[eè]?\W{0,2}\s*si[eè]cle)'
   heading_reference: '[—–-]\s*Voir\b'
   # intitulés abîmés ou sans parenthèse : au bord gauche, suivis d'un corps d'intitulé
   margin_heading:

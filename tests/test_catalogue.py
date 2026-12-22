@@ -734,3 +734,35 @@ def test_annotation_column_keeps_zero_and_doubt():
         for i, (n, f) in enumerate([("6", []), ("06", ["number_uncertain"]), ("55", [])])
     )
     assert len({cat_number(x) for x in (a, b, c)}) == 3 and cat_number(a) == "6"
+
+
+def test_anonymous_heading_ends_previous_artist():
+    _, got = lille(
+        ["ZUBER (JEAN-HENRI), Rixheim, 24 juin 1844. — E. Fr."],
+        ["1117. Le ravin."],
+        ["H. 1,00. — L. 1,20. — T."],
+        ["Inconnu. XIXe siècle. — E. Al."],
+        ["1037. Portrait."],
+        ["H. 0,50. — L. 0,40. — T."],
+    )
+    assert [n.artist_heading[:7] for n in got] == ["ZUBER (", "Inconnu"]
+
+
+def test_dates_line_after_heading_keeps_artist():
+    _, got = lille(
+        ["ROUSSEAU (THÉODORE), Paris, 15 avril 1812, t Barbizon"],
+        ["(Seine-et-Marne), 22 décembre 1867. — E. Fr."],
+        ["Élève de Lethière. Méd. 3e cl. 1834."],
+        ["1167. La Seine."],
+        ["H. 0,32. — L. 0,47. — B."],
+    )
+    assert got[0].artist_heading.startswith("ROUSSEAU") and not got[0].flags
+
+
+def test_wrong_first_offset_does_not_skip_first_pages(env, monkeypatch):
+    opener, _ = server()
+    # décalage initial trop grand de deux vues : les premières pages doivent être rattrapées
+    real = cat.estimate_offsets
+    monkeypatch.setattr(cat, "estimate_offsets", lambda t, lab: [o + 2 for o in real(t, lab)])
+    rep, _, _ = run_build(env, opener)
+    assert rep["notices"] == 6 and rep["pages_alto"] == 6

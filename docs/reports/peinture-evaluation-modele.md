@@ -135,3 +135,36 @@ Ces choix ont été faits sur les pages 0–38 du texte brut (vues ≤ 50), puis
 
 Limites : un volume, un seul lecteur, qui a aussi écrit la fiche ; OCR de bonne qualité et notices très
 régulières, donc un cas plutôt favorable.
+
+## Lille 1902, seconde mesure (fin du volume, vues 99–165)
+
+Corrections faites sur les vues 29–98 seulement, relues par un agent indépendant (trois défauts trouvés et corrigés
+avant le gel), puis gelées (`2f7c7a9`, tag local `lille-1902-gel-2`). Pages jamais affichées avant la mesure.
+Étiquettes : `reports/peinture/model-labels-sample-4-lille.jsonl`.
+
+| Tirage (30 liens chacun) | Passage juste | Artiste : juste / réservé / faux | Analytique |
+|---|---|---|---|
+| A : tous les liens proposés (graine 20261227) | 30/30 [0,89–1,00] | 29 / 0 / 1 | 10/30 |
+| B : passages non marqués `no_analysis` (graine 20261228) | 30/30 [0,89–1,00] | 28 / 1 / 1 | 30/30 |
+
+Contrôle exhaustif des 193 notices repérées (intitulés, lignes de dimensions, table des numéros imprimée) :
+- **Notices manquées : aucune trouvée** (première mesure : 5 sur 142).
+- **Artistes : 185 justes, 2 vides (nos 767 et 1167), 6 faux.** Les six (nos 923, 924, 933, 1026, 1037, 1172) sont des
+  œuvres « Inconnu. XIXe siècle », données à Zuber, dernier peintre nommé. Seul le lien du 1172 était `unresolved`.
+- **Numéros : aucun faux non signalé.** Sur tout le volume, les seuls numéros de la table absents de la sortie étaient
+  306 et 1155, lus « 06 » et « 55 » et marqués douteux, et ceux des premières pages (ci-dessous). La table ne
+  donne souvent que le premier numéro de chaque artiste.
+- **Doublons** : 496 (ligne imprimée lue deux fois) et 1187 (repris dans le complément final), laissés `unresolved`.
+- **Drapeau `no_analysis`** (tirage A) : 20 marqués avec raison, 2 à tort, aucun oublié.
+
+### Corrigé après cette mesure (vérifié sur les mêmes pages, donc non mesuré à neuf)
+
+1. « Inconnu » ou « Anonyme » suivi d'un siècle est un intitulé : les six œuvres ne sont plus données à Zuber.
+2. **Quatre premières pages utiles sautées sans signalement** (9 notices, nos 1 à 14, 280 et 281), à cause d'une première
+   estimation fausse du décalage entre pages et vues. Le défaut est dans le code commun ; Villot 1875, Villot 1849 et
+   Berthomieu commencent bien à la page 2, 3 ou X, donc n'en montrent pas de signe.
+3. Le n° 1167 retrouve son artiste (Théodore Rousseau) : la ligne de dates sous l'intitulé l'effaçait.
+
+État final : 411 notices, 421 passages utilisables pour 329 œuvres, 27 liens `unresolved`. `segment` donne un résultat
+identique avant et après ces trois points pour Villot 1875 et Berthomieu. **Lille est désormais entièrement lu : il ne
+peut plus servir de volume neuf.**

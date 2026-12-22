@@ -710,6 +710,8 @@ def segment(pages: list[AltoPage], seg: Segmentation) -> list[Notice]:
                 )
                 m = seg.artist_heading.match(ln.text) if seg.artist_heading else None
                 margin = None if m or skip or key in starts else margins.get((bi, li))
+                if margin is False and n_line - head_line <= 2:
+                    margin = None  # suite (lieu, dates) d'un intitulé déjà reconnu
                 ref = bool(m and seg.heading_reference and seg.heading_reference.search(ln.text))
                 if m and not ref and seg.heading_continuation and last_heading == n_line - 1:
                     last_heading = n_line  # suite de l'intitulé (nom sur deux lignes)
@@ -1217,7 +1219,7 @@ def _acquire(cfg, client, plan, text_pages, label_of, n_views, tb, auto):
     dead = False
     stopped = None
     off = None  # décalage vue - indice texte brut, appris au fil des pages
-    done_upto = 0
+    done: set[int] = set()  # pages du texte brut déjà obtenues
 
     def add_text_page(v, ti):
         if ti and v not in used and 1 <= v <= n_views:
@@ -1232,7 +1234,7 @@ def _acquire(cfg, client, plan, text_pages, label_of, n_views, tb, auto):
     for v0, ti in plan:
         if len(pages) >= cfg.max_pages or c["alto_attempts"] >= max_req or stopped:
             break
-        if auto and ti and ti <= done_upto:
+        if auto and ti and ti in done:
             continue
         if off is None:
             off = v0 - (ti or 0)
@@ -1302,23 +1304,21 @@ def _acquire(cfg, client, plan, text_pages, label_of, n_views, tb, auto):
                 off += 1
                 continue
             j = match_text_index(pg.text, text_pages, ti)
-            recalibrated = False
             if j is None:  # décalage estimé faux : recherche globale (exigence plus forte)
                 j = match_text_index(pg.text, text_pages, ti, len(text_pages), 90)
-                recalibrated = j is not None
             if j is None:
                 c["misaligned"] += 1
                 v += 1
                 continue
             off = v - j
-            done_upto = max(done_upto, j)
+            done.add(j)
             used.add(v)
             pages.append(
                 PageData(
                     v, label_of.get(v), _asset(f, "application/alto+xml"), pg, "alto", j, "verified"
                 )
             )
-            if recalibrated and j < ti:  # page antérieure au plan : réessayer avec le bon décalage
+            if j != ti and ti not in done:  # autre page que prévu : réessayer, décalage corrigé
                 v = ti + off
                 continue
             break
