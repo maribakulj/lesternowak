@@ -5,6 +5,9 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
 
 ## Où on en est (2026-12-22)
 
+- **Export (2026-12-22, 20 h 30)** : **3 668 paires, 45 volumes** (vente Rouart 1912, tableaux et dessins : 48/50
+  justes, 8/8 pièges ; premières notices qui décrivent l'œuvre). Biron 1914 et Aynard 1913 construits mais hors
+  export (droits du texte non établis : Jules Mannheim, Leman).
 - **Export (2026-12-22, 20 h)** : **3 618 paires, 43 volumes** (série Hurll complète : Murillo, Corrège,
   Michel-Ange, 31/31 justes, 6/6 pièges ; une paire écartée pour une note étrangère en fin de scan). Deux essais de
   règles pour les images non rattachées écartés faute de gain (`docs/reports/lecteurs-moins-chers.md`).
