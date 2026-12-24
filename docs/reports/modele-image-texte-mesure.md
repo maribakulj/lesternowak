@@ -113,3 +113,7 @@ uv sync --group vision
 uv run --group vision lesternowak image-text-eval --slices data/slices/* \
   --model-dir data/models --out data/image-text-eval   # report.json et scores.jsonl
 ```
+
+## Décision (2026-12-24)
+
+Écarté : le gain ne justifie pas la dépendance. Le code (`image_text.py`, groupe `vision`) est retiré de la branche ; il reste lisible et réutilisable au commit 286acdd.

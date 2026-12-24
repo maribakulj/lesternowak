@@ -180,27 +180,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     xp.add_argument("--out", type=Path, required=True)
     xp.add_argument("--cache", type=Path, default=Path("data/raw/ia"))
-    ie = sub.add_parser(
-        "image-text-eval", help="mesurer un modèle image-texte local (groupe facultatif vision)"
-    )
-    ie.add_argument("--slices", type=Path, nargs="+", required=True)
-    ie.add_argument("--reports", type=Path, default=Path("reports/images"))
-    ie.add_argument("--model-dir", type=Path, default=Path("data/models"))
-    ie.add_argument("--out", type=Path, default=Path("data/image-text-eval"))
     return parser
-
-
-def cmd_image_text_eval(args) -> int:
-    from lesternowak import image_text
-
-    try:
-        scorer = image_text.SiglipScorer(args.model_dir)
-        rep = image_text.run(args.slices, args.reports, args.out, scorer)
-    except (image_text.EvalError, FileNotFoundError) as e:
-        print(f"mesure refusée : {e}", file=sys.stderr)
-        return 2
-    print(json.dumps(rep, ensure_ascii=False))
-    return 0
 
 
 def cmd_verify_pack(args) -> int:
@@ -641,7 +621,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         "closed-list-pack": cmd_closed_list_pack,
         "closed-list-score": cmd_closed_list_score,
         "export-pairs": cmd_export_pairs,
-        "image-text-eval": cmd_image_text_eval,
         "review-queue": cmd_review_queue,
         "review-serve": cmd_review_serve,
         "dashboard": cmd_dashboard,
