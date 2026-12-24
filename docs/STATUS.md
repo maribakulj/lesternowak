@@ -5,6 +5,10 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
 
 ## Où on en est (2026-12-22)
 
+- **Modèle image-texte local mesuré (2026-12-24)** : SigLIP multilingue sur CPU, `lesternowak image-text-eval`,
+  groupe facultatif `vision`. Top-1 0,35 parmi 11 notices ; 4 % des paires justes acceptables sans relecture, seuil
+  de 1 % non démontrable. Proposition : écarter comme pré-tri, décision au porteur
+  (`docs/reports/modele-image-texte-mesure.md`). Export et statuts inchangés.
 - **Export (2026-12-22, 21 h)** : **3 717 paires, 45 volumes**. Liste fermée outillée (`closed-list-pack`,
   `closed-list-score`) et confiée à deux lecteurs Sonnet (Sonnet = Opus sur Doucet p2 : 43/44, 0 autre notice) ;
   Rouart : 49 planches non lues rattachées, 8/8 pièges.
