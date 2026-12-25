@@ -5,6 +5,10 @@ Mis à jour à chaque fin de lot. Une nouvelle session commence par lire `CLAUDE
 
 ## Où on en est (2026-12-22)
 
+- **Modèles image-texte, essai 2 (2026-12-25)** : jina-reranker-m0 bat SigLIP (top-1 0,63 contre 0,43 ; liste fermée
+  74/85 contre 52) mais ne sait pas répondre `none` et le 1 % n'est pas démontré ; Qwen3-VL-4B en lecteur local rate
+  7 pièges sur 14 (exclu). **Rien d'intégré** ; code retiré, conservé au commit 7d590e2
+  (`docs/reports/modeles-image-texte-essai2.md`). Lecteurs Sonnet maintenus.
 - **Modèle image-texte local mesuré (2026-12-24)** : SigLIP multilingue sur CPU, `lesternowak image-text-eval`,
   groupe facultatif `vision`. Top-1 0,35 parmi 11 notices ; 4 % des paires justes acceptables sans relecture, seuil
   de 1 % non démontrable. **Écarté** (ADR 0001) ; code et dépendance retirés, conservés au commit 286acdd

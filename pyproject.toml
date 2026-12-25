@@ -22,23 +22,6 @@ dev = [
     "pytest>=8",
     "ruff>=0.6",
 ]
-# Facultatif (mesure du modèle image-texte local) : `uv sync --group vision`.
-vision = [
-    "protobuf>=5",
-    "sentencepiece>=0.2",
-    "torch>=2.6",
-    "torchvision>=0.21",
-    "transformers>=4.49",
-]
-
-[tool.uv.sources]
-torch = { index = "pytorch-cpu" }
-torchvision = { index = "pytorch-cpu" }
-
-[[tool.uv.index]]
-name = "pytorch-cpu"
-url = "https://download.pytorch.org/whl/cpu"
-explicit = true
 
 [build-system]
 requires = ["hatchling"]

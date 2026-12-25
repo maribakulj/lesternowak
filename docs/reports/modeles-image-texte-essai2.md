@@ -151,3 +151,7 @@ Sorties (hors Git) : `data/image-text-eval/essai2/{jina-cases,jina-packs,qwen-cl
 `closed-list-pack` utilisés sont recopiés dans `essai2/packs/`.
 La mesure a été lancée par des scripts équivalents avant leur regroupement dans le module (échantillons et ordre des
 cas vérifiés identiques) ; `--seconds` borne le temps des cas jina, et la passe reprend où elle s'est arrêtée.
+
+## Décision (2026-12-25)
+
+Rien n'est intégré. Code (`image_text.py`, `image_text_vlm.py`, groupe `vision`) retiré de la branche, conservé au commit 7d590e2. Piste ouverte : réentraîner un petit modèle sur les paires du dataset.
